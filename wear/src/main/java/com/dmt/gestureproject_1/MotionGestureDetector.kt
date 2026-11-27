@@ -55,9 +55,17 @@ class MotionGestureDetector(
         val endQuietMs: Long = 250,
         val minGestureMs: Long = 250,
         val maxGestureMs: Long = 3_000,
-        /** A flick must rise above the flick threshold and fall back below [Thresholds.stop] within this time. */
+        /** A flick must rise above the flick threshold and drop back below it within this time. */
         val flickMaxMs: Long = 300,
         val smoothingWindowMs: Long = 50,
+        /**
+         * When set, a capture is this long, taken from [windowStartOffsetMs] after the detected start, instead
+         * of spanning the whole gesture. This matches the fixed button-mode window the templates were recorded
+         * with, and leaves out the push-off and the stop. The end pause then only ends recording early for a
+         * movement shorter than [minGestureMs] (discarded).
+         */
+        val fixedWindowMs: Long? = null,
+        val windowStartOffsetMs: Long = 100,
     )
 
     enum class State { WAITING_FOR_FLICK, SETTLING, READY, RECORDING }
@@ -104,14 +112,17 @@ class MotionGestureDetector(
             State.WAITING_FOR_FLICK -> {
                 // the raw value is used: a flick is too brief to survive smoothing. Only a rising edge starts a
                 // flick, so a sustained fast rotation can't keep restarting the timer and pass as one.
+                // A flick is a brief spike: it arms as soon as the rate drops back below the flick threshold.
+                // The return swing and wobble that follow are left to SETTLING, which waits for stillness.
                 val aboveFlick = raw > thresholds.flick
-                if (aboveFlick && !wasAboveFlick && flickPeakNs == null) flickPeakNs = t
+                val risingEdge = aboveFlick && !wasAboveFlick
                 wasAboveFlick = aboveFlick
+                if (risingEdge) flickPeakNs = t
                 val peak = flickPeakNs
                 when {
                     peak == null -> null
-                    t - peak > ms(config.flickMaxMs) -> { flickPeakNs = null; null }   // too slow: a big movement, not a flick
-                    still -> { flickPeakNs = null; state = State.SETTLING; Event.Armed }
+                    t - peak > ms(config.flickMaxMs) -> { flickPeakNs = null; null }   // too long: a big rotation, not a flick
+                    !aboveFlick -> { flickPeakNs = null; state = State.SETTLING; Event.Armed }
                     else -> null
                 }
             }
@@ -131,6 +142,20 @@ class MotionGestureDetector(
 
             State.RECORDING -> {
                 val elapsedNs = t - gestureStartNs
+                val window = config.fixedWindowMs
+                if (window != null) {
+                    val fromNs = gestureStartNs + ms(config.windowStartOffsetMs)
+                    val toNs = fromNs + ms(window)
+                    return when {
+                        still && stillForNs >= ms(config.endQuietMs) &&
+                            (stillSinceNs!! - gestureStartNs) < ms(config.minGestureMs) ->
+                            finish(Event.Discarded(Reason.TOO_SHORT))
+                        // a little past the end, so the other sensors' samples up to toNs have arrived too
+                        t >= toNs + ms(CHANNEL_SKEW_MS) ->
+                            finish(Event.Completed(captureBetween(fromNs, toNs), window))
+                        else -> null
+                    }
+                }
                 when {
                     elapsedNs > ms(config.maxGestureMs) -> finish(Event.Discarded(Reason.TOO_LONG))
                     still && stillForNs >= ms(config.endQuietMs) -> {
@@ -179,10 +204,12 @@ class MotionGestureDetector(
     private fun ms(value: Long) = value * 1_000_000L
 
     companion object {
+        private const val CHANNEL_SKEW_MS = 20L
+
         /** Starting values; tune on a real watch. Gyroscope in rad/s, linear acceleration in m/s². */
         fun thresholdsFor(channel: Channel) = when (channel) {
-            Channel.GYROSCOPE -> Thresholds(start = 1.2f, stop = 0.5f, flick = 6.0f)
-            Channel.LINEAR_ACCELERATION -> Thresholds(start = 1.5f, stop = 0.6f, flick = 12.0f)
+            Channel.GYROSCOPE -> Thresholds(start = 1.2f, stop = 0.5f, flick = 4.0f)
+            Channel.LINEAR_ACCELERATION -> Thresholds(start = 1.5f, stop = 0.6f, flick = 8.0f)
             Channel.ACCELEROMETER -> error("Raw accelerometer includes gravity; use the gyroscope or linear acceleration")
         }
     }

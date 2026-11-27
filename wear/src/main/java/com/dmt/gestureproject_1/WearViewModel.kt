@@ -140,7 +140,12 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
                     Channel.LINEAR_ACCELERATION in channels -> Channel.LINEAR_ACCELERATION
                     else -> return@launch disableAuto(CaptureStatus.NoMotionSensor)
                 }
-                val detector = MotionGestureDetector(energyChannel, _uiState.value.flickToArm)
+                // fixed-length captures, like the button mode the classifier's templates were recorded with
+                val detector = MotionGestureDetector(
+                    energyChannel,
+                    _uiState.value.flickToArm,
+                    MotionGestureDetector.Config(fixedWindowMs = GestureProtocol.CAPTURE_WINDOW_MS),
+                )
                 setStatus(CaptureStatus.Ready)
                 _uiState.update { it.copy(detectorState = detector.state) }
 
