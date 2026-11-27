@@ -51,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,10 +112,13 @@ fun GestureScreen(viewModel: GestureViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val scope = rememberCoroutineScope()
     LaunchedEffect(state.message) {
         state.message?.let {
-            snackbarHostState.showSnackbar(it)
+            // clear at once so the same message posted again (e.g. a second tap) is shown again; the snackbar
+            // runs in the screen's scope because clearing the message restarts (and would cancel) this effect
             viewModel.messageShown()
+            scope.launch { snackbarHostState.showSnackbar(it) }
         }
     }
 
@@ -135,7 +139,7 @@ fun GestureScreen(viewModel: GestureViewModel) {
                 Button(onClick = viewModel::toggleView, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.toggle_view), textAlign = TextAlign.Center)
                 }
-                Button(onClick = viewModel::analyze, enabled = state.showing2D, modifier = Modifier.weight(1f)) {
+                Button(onClick = viewModel::analyze, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.analyze), textAlign = TextAlign.Center)
                 }
             }
@@ -169,7 +173,7 @@ fun GestureScreen(viewModel: GestureViewModel) {
                     ScatterPlot(
                         points = state.points3D.map { doubleArrayOf(it.x, it.y, it.z) },
                         threeD = true,
-                        axisLabels = listOf("X_accel", "Y_accel", "Z_accel"),
+                        axisLabels = listOf("X (m/s²)", "Y (m/s²)", "Z (m/s²)"),
                     )
                 }
             }

@@ -25,7 +25,6 @@
     <string name="msg_no_data">You must first generate motion data from wearable.</string>
     <string name="msg_no_movement">No movement above the noise level was captured. Try again.</string>
     <string name="msg_too_few_points">Not enough points to analyse (%1$d). Try a bigger movement.</string>
-    <string name="msg_switch_to_2d">Switch to the 2D view first.</string>
     <string name="msg_saved">Descriptors appended to %1$s</string>
     <string name="msg_save_failed">Could not save descriptors: %1$s</string>
 </resources>

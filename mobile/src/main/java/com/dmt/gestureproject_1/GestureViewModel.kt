@@ -88,15 +88,21 @@ class GestureViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** Computes the Elliptic Fourier descriptors of the 2D shape, classifies it and appends them to the file. */
+    /**
+     * Computes the Elliptic Fourier descriptors of the 2D shape, classifies it and appends them to the file.
+     * Works from either view: the capture is flattened (and the 2D view shown) first if needed.
+     */
     fun analyze() {
         val state = _uiState.value
-        if (!state.showing2D || state.points2D.isEmpty()) {
-            showMessage(R.string.msg_switch_to_2d)
-            return
+        when {
+            state.points3D.isEmpty() -> return showMessage(R.string.msg_no_data)
+            state.points3D.size < GestureAnalysis.MIN_POINTS ->
+                return showMessage(R.string.msg_too_few_points, state.points3D.size)
         }
         viewModelScope.launch {
-            val descriptors = withContext(Dispatchers.Default) { GestureAnalysis.descriptors(state.points2D) }
+            val flat = state.points2D.ifEmpty { withContext(Dispatchers.Default) { GestureAnalysis.flattenTo2D(state.points3D) } }
+            _uiState.update { it.copy(points2D = flat, showing2D = true) }
+            val descriptors = withContext(Dispatchers.Default) { GestureAnalysis.descriptors(flat) }
             val classification = withContext(Dispatchers.Default) { GestureAnalysis.classify(descriptors) }
             _uiState.update { it.copy(classification = classification) }
             saveDescriptors(state.recordAs, descriptors)
