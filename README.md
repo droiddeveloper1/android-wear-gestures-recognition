@@ -2,7 +2,7 @@
 Android Wear Gesture Recognizer.
 =================================
 This combined Android Wear/Android Mobile application attempts to recognize some basic gestures/motions from a wearable.  
-Several gestures are predefined(circle, line, vee, triangle, square) and their motion coefficients precomputed.
+Several gestures are predefined (circle, line, vee, triangle) and their motion coefficients precomputed; further shapes can be trained on the phone.
 
 Summary:
 --------
@@ -12,7 +12,7 @@ Introduction:
 ------------
 This combined Android Wear/Android Mobile application attempts to recognize some basic gestures/motions from a wearable by analyzing the associated Elliptic Fourier Descriptors(EFD).
 
-Several gestures are predefined(circle, line, vee, triangle, square) and their motion coefficients pre-computed. These pre-computed gestures are applied in the classification stage of the analysis.
+Several gestures are predefined (circle, line, vee, triangle) and their motion coefficients pre-computed. (The original app also had a square, since dropped because it is hard to trace in the air.) These pre-computed gestures are applied in the classification stage of the analysis.
 The app behaves in two modes: (1)it analyzes the wearable's motion/gesture, (2) it writes a file to externalstorage that contains the results of each motion analysis (i.e. a set of 8 EFD harmonics).
 
 Details:
@@ -74,6 +74,8 @@ Note that the app classifies the wrist's acceleration trace, not the path the ha
 Templates:
 ----------
 Templates are plain-text data files, not code. The built-in ones live in `mobile/src/main/assets/templates/` (every `.txt` file there is loaded; each declares its method). The format is a `method:` line, then for each template a `SHAPE:` line followed by one `ax,ay,bx,by` line per harmonic, and optionally a `points:` line with the 2D outline.
+
+Shapes: Circle, Triangle, Vee, Line and Sigmoid (an 'S'). The 2015 built-in templates cover only the first four, so Sigmoid is recognised only by the Speed-independent method, once you have recorded templates for it. Because the comparison also tries each gesture mirrored, a mirror-image S (a 'Z'-like stroke) matches Sigmoid too.
 
 To record templates on the phone:
 1. Switch **Training** on (this selects the Speed-independent method) and tap the shape to record in the **Record as** chips that appear under the switch.

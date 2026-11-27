@@ -107,10 +107,10 @@ class MainActivityMobile : ComponentActivity() {
 
 internal val SHAPES = listOf(
     Constants.SHAPE_TYPE.CIRCLE to R.string.action_circle,
-    Constants.SHAPE_TYPE.SQUARE to R.string.action_square,
     Constants.SHAPE_TYPE.TRIANGLE to R.string.action_triangle,
     Constants.SHAPE_TYPE.VEE to R.string.action_vee,
     Constants.SHAPE_TYPE.LINE to R.string.action_line,
+    Constants.SHAPE_TYPE.SIGMOID to R.string.action_sigmoid,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -28,12 +28,12 @@ class GestureAnalysisTest {
     }
 
     @Test
-    fun builtInTemplatesAreTheOriginal47() {
+    fun builtInTemplatesAreThe2015SetWithoutSquares() {
         val file = builtInTemplates()
         assertEquals(RecognitionMethod.CLASSIC, file.method)
         val counts = file.templates.groupingBy { it.shape }.eachCount()
         assertEquals(
-            mapOf(Constants.SHAPE_TYPE.CIRCLE to 9, Constants.SHAPE_TYPE.SQUARE to 10, Constants.SHAPE_TYPE.TRIANGLE to 10,
+            mapOf(Constants.SHAPE_TYPE.CIRCLE to 9, Constants.SHAPE_TYPE.TRIANGLE to 10,
                 Constants.SHAPE_TYPE.VEE to 10, Constants.SHAPE_TYPE.LINE to 8),
             counts,
         )

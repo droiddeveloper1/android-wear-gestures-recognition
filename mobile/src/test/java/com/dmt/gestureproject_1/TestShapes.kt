@@ -31,6 +31,13 @@ object TestShapes {
         }
     }
 
+    /** An 'S': over the top arc from the upper right, through the middle, round the bottom arc to the lower left. */
+    fun sCurve(): List<Pair<Double, Double>> {
+        val top = (0..12).map { i -> Math.toRadians(30.0 + 240.0 * i / 12) }.map { a -> 2 * cos(a) to 2 + 2 * sin(a) }
+        val bottom = (1..12).map { i -> Math.toRadians(90.0 - 240.0 * i / 12) }.map { a -> 2 * cos(a) to -2 + 2 * sin(a) }
+        return top + bottom
+    }
+
     fun circle(n: Int, speedSkew: Double = 0.0) = List(n) { i ->
         val u = i / n.toDouble()
         val p = 2 * Math.PI * u.pow(1 + speedSkew)
@@ -39,9 +46,9 @@ object TestShapes {
 
     fun all(speedSkew: Double = 0.0): List<Pair<String, List<Coord2D>>> = listOf(
         "circle" to circle(40, speedSkew),
-        "square" to polygon(listOf(-4.0 to -4.0, 4.0 to -4.0, 4.0 to 4.0, -4.0 to 4.0), 40, closed = true, speedSkew),
         "triangle" to polygon(listOf(0.0 to 5.0, 4.5 to -3.0, -4.5 to -3.0), 40, closed = true, speedSkew),
         "vee" to polygon(listOf(-4.0 to 5.0, 0.0 to -5.0, 4.0 to 5.0), 40, closed = false, speedSkew),
         "line" to polygon(listOf(-6.0 to 0.0, 6.0 to 0.5), 40, closed = false, speedSkew),
+        "sigmoid" to polygon(sCurve(), 40, closed = false, speedSkew),
     )
 }

@@ -27,5 +27,5 @@ public class Constants {
     private Constants() {
     }
 
-    public enum SHAPE_TYPE {CIRCLE, SQUARE, TRIANGLE, VEE, LINE, UNKNOWN};
+    public enum SHAPE_TYPE {CIRCLE, TRIANGLE, VEE, LINE, SIGMOID, UNKNOWN};
 }
