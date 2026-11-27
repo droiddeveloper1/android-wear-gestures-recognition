@@ -23,9 +23,9 @@ http://demonstrations.wolfram.com/FourierDescriptors/
 https://www.youtube.com/watch?v=jMI8a9Jg8N0
 http://knight.temple.edu/~lakamper/courses/cis9601_2009/etc/fourierShape.pdf
 http://research.cs.tamu.edu/prism/lectures/pr/pr_l29.pdf
-The PCA, SVD and matrix computations are done using Efficient Java Matrix Library(EJML / http://code.google.com/p/efficient-java-matrix-library/).
+The PCA, SVD and matrix computations are done using Efficient Java Matrix Library (EJML, https://ejml.org/), pulled from Maven Central as `org.ejml:ejml-ddense`.
 
-The 3D scatterplots are rendered using a proprietary closed source OpenGL-based graphics package called OrsonCharts (http://www.object-refinery.com/orsoncharts/), so libraries for that are not included in the source code. You will have to purchase a copy of the 3D graphics platform for yourself in order to display the 3D scatter plots of the accelerometer data and unlock the visualization capabilities of the project.
+The scatter plots are drawn by a small built-in Canvas view (`ScatterPlotView`): drag to rotate the 3D view, pinch to zoom. (Earlier versions used the closed-source OrsonCharts library, which is no longer needed.)
 
 In summary, the gesture recognition algorithm comprises of several components:
 1. collect 3D acceleration data from the wearable
@@ -40,6 +40,10 @@ The app was tested using the following combination of hardware:
 - Motorola Droid Turbo ('KitKat' 4.4.4)
 - Motorola "Moto 360" smart watch
 
+Building:
+---------
+Requires JDK 17 or newer and the Android SDK (API 36); Android Studio Rabbit and its bundled JDK work out of the box (AGP 9.4, Gradle 9.6). Open the project in Android Studio, or run `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`). This produces two APKs - `mobile/build/outputs/apk/debug/mobile-debug.apk` and `wear/build/outputs/apk/debug/wear-debug.apk` - which are installed separately on the phone and the watch (the watch app is no longer bundled inside the phone APK). Both use the same applicationId so the Wearable Data Layer pairs them. Dependency versions live in `gradle/libs.versions.toml`.
+
 Usage:
 Android Wear bluetooth debugging instructions can be found here:- https://developer.android.com/training/wearables/apps/bt-debugging.html
 
@@ -50,7 +54,7 @@ To obtain optimum classification results, start moving the wearable through the 
 On the mobile device, click the "3D-2D toggle" button to switch the scatter plot display between the full raw 3D vectors and the "flattened" 2D vectors in 3D accelerometer space.
 Use your finger(s) to manipulate, scale, and rotate the scatter plot in order to view the data from different perspectives.
 
-Click on the "Elliptic Fourier Descriptor" button to compute the EFD harmonics (just the lowest 8 harmonics) and to obtain a classification decision. The classification decision will appear as a Toast on the screen. By default, the EFD data will also be written out to a file in external storage on the mobile device (default location: /GESTURES/ folder under external storage root folder).
+Click on the "Elliptic Fourier Descriptor" button to compute the EFD harmonics (just the lowest 8 harmonics) and to obtain a classification decision. The classification decision will appear as a Toast on the screen. By default, the EFD data will also be written out to a file in external storage on the mobile device (location: Android/data/com.dmt.gestureproject_1/files/GESTURES/ on the phone's shared storage; no storage permission is needed).
 This is a text file containing sets of EFD harmonics(4-tuples) that can be directly appended to the existing training set in the app.
 
 Improvements:

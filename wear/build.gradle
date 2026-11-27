@@ -1,27 +1,35 @@
-apply plugin: 'com.android.application'
-
+plugins {
+    alias(libs.plugins.android.application)
+}
 
 android {
-    compileSdkVersion 20
-    buildToolsVersion "20.0.0"
+    namespace = 'com.dmt.gestureproject_1'
+    compileSdk = libs.versions.compileSdk.get().toInteger()
 
     defaultConfig {
-        applicationId "com.dmt.gestureproject_1"
-        minSdkVersion 20
-        targetSdkVersion 20
-        versionCode 1
-        versionName "1.0"
+        // must match the mobile module's applicationId so the Wearable Data Layer pairs the two apps
+        applicationId = "com.dmt.gestureproject_1"
+        minSdk = libs.versions.minSdkWear.get().toInteger()      // Wear OS 3+
+        targetSdk = libs.versions.targetSdk.get().toInteger()
+        versionCode = 1
+        versionName = "1.0"
     }
+
     buildTypes {
         release {
-            //runProguard false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
 dependencies {
-    compile fileTree(dir: 'libs', include: ['*.jar'])
-    compile 'com.google.android.support:wearable:1.0.0'
-    compile 'com.google.android.gms:play-services-wearable:6.1.11'
+    implementation libs.play.services.wearable
+    implementation libs.wearable.support
+    compileOnly libs.wearable.provided
 }

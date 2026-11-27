@@ -50,7 +50,7 @@
             android:onClick="doEllipticFourierShapeAnalysis" />
     </LinearLayout>
 
-    <com.orsoncharts.android.ChartSurfaceView
+    <com.dmt.gestureproject_1.ScatterPlotView
          android:id="@+id/chartView"
          android:layout_width="match_parent"
          android:layout_height="match_parent"

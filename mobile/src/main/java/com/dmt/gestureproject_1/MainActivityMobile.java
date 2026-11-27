@@ -24,19 +24,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.media.MediaPlayer;
+import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
-
-import com.orsoncharts.android.Chart3D;
-import com.orsoncharts.android.Chart3DFactory;
-import com.orsoncharts.android.ChartSurfaceView;
-import com.orsoncharts.android.data.xyz.XYZSeries;
-import com.orsoncharts.android.data.xyz.XYZSeriesCollection;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -54,13 +48,10 @@ public class MainActivityMobile extends Activity
     private final double RESCALER = 6.0;
     private final int NUM_DESCRIPTORS = 8;
 
-    private XYZSeriesCollection dataCollection = new XYZSeriesCollection();
-    private XYZSeriesCollection dataCollection2D = new XYZSeriesCollection();
-    private Chart3D scatterPlot = null, scatterPlot2D = null;
     private List<Coord3D> data3D= new ArrayList<Coord3D>();
     private List<Coord2D> data2D= new ArrayList<Coord2D>();
     private boolean toggler = false;
-    private ChartSurfaceView chartPane = null;
+    private ScatterPlotView chartPane = null;
     private Button shapeAnalyzerBtn = null;
     private boolean firstTime = true;
     int count =0;
@@ -73,21 +64,10 @@ public class MainActivityMobile extends Activity
             setContentView(R.layout.activity_main);
 
             shapeAnalyzerBtn = (Button)findViewById(R.id.btnShapeEllipticFourier);
-            chartPane = (ChartSurfaceView)findViewById(R.id.chartView);
+            chartPane = (ScatterPlotView)findViewById(R.id.chartView);
 
             chartPane.setVisibility(View.GONE);
             shapeAnalyzerBtn.setVisibility(View.GONE);
-
-            // a single listener (added once) that zoom-to-fits whichever chart is currently shown
-            // when the layout changes; previously a new one was added on every render
-            chartPane.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-                @Override
-                public void onLayoutChange(View v, int left, int top, int right,
-                                           int bottom, int oldLeft, int oldTop, int oldRight,
-                                           int oldBottom) {
-                    chartPane.zoomToFit(right - left, bottom - top);
-                }
-            });
 
             mesgFilter.addAction("sensordata_transmission");
 
@@ -100,7 +80,6 @@ public class MainActivityMobile extends Activity
                     if(intent.getStringExtra(ListenerServiceFromWear.INITIALIZATION)!=null) {
                         if(mp != null)
                             mp.start();   // audio click to indicate start of measurements
-                        dataCollection = new XYZSeriesCollection();
                         count=0;
                     }
                     else {
@@ -117,9 +96,7 @@ public class MainActivityMobile extends Activity
                     }
                 }
             };
-
-            registerReceiver(updateUIReceiver, mesgFilter);
-
+            // the receiver is registered in onStart() and unregistered in onStop()
         }
 
     /**
@@ -268,20 +245,9 @@ public class MainActivityMobile extends Activity
      */
     private void renderScatterPlot3D(List<Coord3D> pointsIn3space)
     {
-        final ChartSurfaceView csv = chartPane;
-
-        XYZSeries dataset = new XYZSeries("dimensionality_flattener");
-        for(Coord3D point : pointsIn3space)
-            dataset.add(point.getX(), point.getY(), point.getZ());
-
-        dataCollection = new XYZSeriesCollection();
-        dataCollection.add(dataset);
-
         // the watch sends raw accelerometer readings (gravity included); PCA later removes the constant gravity offset by centring
-        scatterPlot = Chart3DFactory.createScatterChart("Accelerometer Scatter Plot", "raw accelerometer readings (incl. gravity)", dataCollection, "X_accel", "Y_accel", "Z_accel");
-
-        csv.setChart(scatterPlot);
-        // zoom-to-fit on layout changes is handled by the single listener registered in onCreate()
+        chartPane.setData3D(pointsIn3space, "Accelerometer Scatter Plot", "raw accelerometer readings (incl. gravity), centred",
+                "X_accel", "Y_accel", "Z_accel");
     }
 
 
@@ -292,33 +258,20 @@ public class MainActivityMobile extends Activity
      */
     private void renderScatterPlot2D(List<Coord2D> pointsOnPlane)
     {
-        final ChartSurfaceView csv = chartPane;
-
-        XYZSeries dataset = new XYZSeries("dimensionality_flattener");
-        for(Coord2D point : pointsOnPlane)
-            dataset.add(point.getA(), point.getB(), 0.0);
-
-        // add two out-of-plane points to ensure 3D structure -- scatterplot REQUIRES 3D data else chart won't render
-        dataset.add(0.0,0.0,-3.0);
-        dataset.add(0.0,0.0,3.0);
-
-        dataCollection2D = new XYZSeriesCollection();
-        dataCollection2D.add(dataset);
-
-        scatterPlot2D = Chart3DFactory.createScatterChart("Accelerometer Scatter Plot", "after PCA(SVD) 2D data compression (mean removed)", dataCollection2D, "PC1", "PC2", "unused");
-
-        csv.setChart(scatterPlot2D);
-        // zoom-to-fit on layout changes is handled by the single listener registered in onCreate()
+        chartPane.setData2D(pointsOnPlane, "Accelerometer Scatter Plot", "after PCA(SVD) 2D data compression (mean removed)",
+                "PC1", "PC2");
     }
 
     @Override
-    public void onResume()
+    public void onStart()
     {
-        super.onResume();
-        try {
+        super.onStart();
+        // apps targeting API 34+ must say whether a runtime-registered receiver is exported, or registration throws.
+        // NOT_EXPORTED: only this app (ListenerServiceFromWear) can send to it.
+        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            registerReceiver(updateUIReceiver, mesgFilter, Context.RECEIVER_NOT_EXPORTED);
+        else
             registerReceiver(updateUIReceiver, mesgFilter);
-        } catch (IllegalArgumentException e) {
-        }  // catch exception in the case of a re-registration attempt
     }
 
     @Override
@@ -348,26 +301,25 @@ public class MainActivityMobile extends Activity
         // Handle action bar item clicks here. The action bar will
         // automatically handle clicks on the Home/Up button, so long
         // as you specify a parent activity in AndroidManifest.xml.
-        switch (item.getItemId()) {
-            case R.id.action_settings:
-                return true;
-            case R.id.action_circle:
-                selectShape(Constants.SHAPE_TYPE.CIRCLE);
-                return true;
-            case R.id.action_square:
-                selectShape(Constants.SHAPE_TYPE.SQUARE);
-                return true;
-            case R.id.action_triangle:
-                selectShape(Constants.SHAPE_TYPE.TRIANGLE);
-                return true;
-            case R.id.action_vee:
-                selectShape(Constants.SHAPE_TYPE.VEE);
-                return true;
-            case R.id.action_line:
-                selectShape(Constants.SHAPE_TYPE.LINE);
-                return true;
-            default:
-                break;
+        // if/else rather than switch: since AGP 8, R.id values are not compile-time constants
+        int id = item.getItemId();
+        if (id == R.id.action_settings) {
+            return true;
+        } else if (id == R.id.action_circle) {
+            selectShape(Constants.SHAPE_TYPE.CIRCLE);
+            return true;
+        } else if (id == R.id.action_square) {
+            selectShape(Constants.SHAPE_TYPE.SQUARE);
+            return true;
+        } else if (id == R.id.action_triangle) {
+            selectShape(Constants.SHAPE_TYPE.TRIANGLE);
+            return true;
+        } else if (id == R.id.action_vee) {
+            selectShape(Constants.SHAPE_TYPE.VEE);
+            return true;
+        } else if (id == R.id.action_line) {
+            selectShape(Constants.SHAPE_TYPE.LINE);
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }
@@ -426,11 +378,13 @@ public class MainActivityMobile extends Activity
      */
     private void writeToFile(String data, String filename) {
         try {
-            String root= Environment.getExternalStorageDirectory().toString();
-            File myDir = new File(root+"/GESTURES");
-            if(!myDir.exists())
+            // app-specific external storage: no permission needed, and works under scoped storage (Android 10+).
+            // Location: Android/data/com.dmt.gestureproject_1/files/GESTURES/
+            File myDir = new File(getExternalFilesDir(null), "GESTURES");
+            if(!myDir.exists() && !myDir.mkdirs())
             {
-                myDir.mkdir();
+                android.util.Log.e("Exception", "******* Could not create output directory: " + myDir);
+                return;
             }
 
             FileOutputStream  outputStream = new FileOutputStream (new File(myDir.getAbsolutePath().toString()+"/"+filename), true);

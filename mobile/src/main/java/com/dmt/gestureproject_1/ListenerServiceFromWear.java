@@ -44,6 +44,7 @@ public class ListenerServiceFromWear extends WearableListenerService {
             Intent localIntent = new Intent();
 
             localIntent.setAction("sensordata_transmission");
+            localIntent.setPackage(getPackageName());   // deliver only inside this app (receiver is RECEIVER_NOT_EXPORTED)
 
             String sensor_data = new String(messageEvent.getData());
             if(INITIALIZATION.equals(sensor_data))
