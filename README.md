@@ -48,6 +48,18 @@ Building:
 ---------
 Requires JDK 17 or newer and the Android SDK platform 37.2 (compileSdk; the app targets API 36); Android Studio Rabbit and its bundled JDK work out of the box (AGP 9.4, Gradle 9.6). Open the project in Android Studio, or run `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`). This produces two APKs - `mobile/build/outputs/apk/debug/mobile-debug.apk` and `wear/build/outputs/apk/debug/wear-debug.apk` - which are installed separately on the phone and the watch (the watch app is no longer bundled inside the phone APK). Both use the same applicationId so the Wearable Data Layer pairs them. Dependency versions live in `gradle/libs.versions.toml`.
 
+Tests:
+------
+- JVM unit tests (no device): `./gradlew testDebugUnitTest`. For the phone app they cover the recognition maths (normalisation invariances, PCA, resampling and speed independence, classification), the template file format, and the plot's grid ticks.
+- Instrumented tests for the phone app (`mobile/src/androidTest`) cover template storage on the device, messages from the watch, the ViewModel, and both screens (Compose UI tests). They use temporary storage, so the recorded templates and settings on the phone are left alone. Note that `./gradlew :mobile:connectedDebugAndroidTest` uninstalls the app afterwards, which deletes recorded templates; to keep them, install and run the tests with adb instead:
+  ```
+  ./gradlew :mobile:assembleDebug :mobile:assembleDebugAndroidTest
+  adb -s <phone> install -r mobile/build/outputs/apk/debug/mobile-debug.apk
+  adb -s <phone> install -r -t mobile/build/outputs/apk/androidTest/debug/mobile-debug-androidTest.apk
+  adb -s <phone> shell am instrument -w com.dmt.gestureproject_1.test/androidx.test.runner.AndroidJUnitRunner
+  ```
+  The phone must be unlocked with the screen on for the UI tests.
+
 Usage:
 ------
 To install from a computer, connect the watch with Wi-Fi debugging (Settings > Developer options > Wireless debugging, then `adb pair` and `adb connect`): https://developer.android.com/training/wearables/get-started/debugging . The phone can use USB or Wi-Fi debugging. Because both apps share an applicationId, always pass the target device to adb (`adb -s <device> install ...`) so the phone APK isn't installed on the watch or vice versa.

@@ -28,21 +28,28 @@ import com.google.android.gms.wearable.WearableListenerService
 class ListenerServiceFromWear : WearableListenerService() {
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
-        when (messageEvent.path) {
-            GestureProtocol.PATH_CAPTURE_STARTED -> GestureRepository.onCaptureStarted()
-
-            GestureProtocol.PATH_CAPTURE_DATA -> try {
-                GestureRepository.onCaptureReceived(GestureCodec.decode(messageEvent.data))
-            } catch (e: IllegalArgumentException) {
-                // e.g. a watch still running the old text-based app
-                Log.w(TAG, "Ignoring malformed gesture payload (${messageEvent.data.size} bytes): ${e.message}")
-            }
-
-            else -> Log.w(TAG, "Ignoring message on unknown path ${messageEvent.path}")
-        }
+        dispatchWearMessage(messageEvent.path, messageEvent.data)
     }
 
     private companion object {
         const val TAG = "ListenerServiceFromWear"
     }
+}
+
+/**
+ * Routes one message from the watch to [GestureRepository]. Malformed payloads (e.g. from a watch still running
+ * the old text-based app) and unknown paths are logged and ignored. Returns whether the message was used.
+ */
+internal fun dispatchWearMessage(path: String, data: ByteArray): Boolean = when (path) {
+    GestureProtocol.PATH_CAPTURE_STARTED -> { GestureRepository.onCaptureStarted(); true }
+
+    GestureProtocol.PATH_CAPTURE_DATA -> try {
+        GestureRepository.onCaptureReceived(GestureCodec.decode(data))
+        true
+    } catch (e: IllegalArgumentException) {
+        Log.w("ListenerServiceFromWear", "Ignoring malformed gesture payload (${data.size} bytes): ${e.message}")
+        false
+    }
+
+    else -> { Log.w("ListenerServiceFromWear", "Ignoring message on unknown path $path"); false }
 }

@@ -20,6 +20,7 @@ package com.dmt.gestureproject_1
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.core.content.edit
@@ -54,10 +55,16 @@ data class MobileUiState(
     val activeTemplates: List<Template> get() = library.forMethod(method)
 }
 
-class GestureViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val prefs = application.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    private val templates = TemplateStore(application)
+/**
+ * [templates] and [prefs] default to the app's real storage; tests pass their own so they leave the user's
+ * recorded templates and settings alone. (@JvmOverloads keeps the one-argument constructor that the default
+ * ViewModel factory needs.)
+ */
+class GestureViewModel @JvmOverloads constructor(
+    application: Application,
+    private val templates: TemplateStore = TemplateStore(application),
+    private val prefs: SharedPreferences = application.getSharedPreferences("settings", Context.MODE_PRIVATE),
+) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(
         MobileUiState(method = prefs.getString(KEY_METHOD, null)

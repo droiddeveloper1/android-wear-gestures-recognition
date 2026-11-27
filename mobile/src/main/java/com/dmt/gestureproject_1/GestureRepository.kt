@@ -18,6 +18,7 @@
 
 package com.dmt.gestureproject_1
 
+import androidx.annotation.VisibleForTesting
 import com.dmt.gestureproject_1.shared.GestureCapture
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -46,5 +47,11 @@ object GestureRepository {
 
     fun onCaptureReceived(capture: GestureCapture) {
         _latestCapture.value = capture
+    }
+
+    /** Forgets the latest capture (tests use it so one test's capture doesn't leak into the next). */
+    @VisibleForTesting
+    internal fun reset() {
+        _latestCapture.value = null
     }
 }

@@ -34,11 +34,18 @@ import java.io.IOException
 /**
  * Loads the built-in templates (every `*.txt` in assets/templates, grouped by the method each file declares)
  * and keeps the templates recorded on this phone in the app's private storage.
+ *
+ * [recordedDir] and [exportDir] default to the app's real locations; tests pass temporary directories so
+ * they never touch the user's recorded templates.
  */
-class TemplateStore(context: Context) {
+class TemplateStore(
+    context: Context,
+    recordedDir: File = context.applicationContext.filesDir,
+    private val exportDir: File? = null,
+) {
 
     private val appContext = context.applicationContext
-    private val recordedFile = File(appContext.filesDir, RECORDED_FILE)
+    private val recordedFile = File(recordedDir, RECORDED_FILE)
     private val writeLock = Mutex()
 
     private val _library = MutableStateFlow(TemplateLibrary())
@@ -77,7 +84,7 @@ class TemplateStore(context: Context) {
      * built-in templates of the next build.
      */
     suspend fun exportRecorded(): File = withContext(Dispatchers.IO) {
-        val dir = File(appContext.getExternalFilesDir(null), EXPORT_DIR)
+        val dir = exportDir ?: File(appContext.getExternalFilesDir(null), EXPORT_DIR)
         if (!dir.exists() && !dir.mkdirs()) throw IOException("cannot create $dir")
         File(dir, EXPORT_FILE).also { it.writeText(formatRecorded(_library.value.recorded)) }
     }
@@ -101,11 +108,11 @@ class TemplateStore(context: Context) {
         header = "Gesture templates recorded on the phone (Training mode).",
     )
 
-    private companion object {
-        const val TAG = "TemplateStore"
-        const val ASSET_DIR = "templates"
+    internal companion object {
+        private const val TAG = "TemplateStore"
+        private const val ASSET_DIR = "templates"
         const val RECORDED_FILE = "recorded_templates.txt"
-        const val EXPORT_DIR = "GESTURES"
+        private const val EXPORT_DIR = "GESTURES"
         const val EXPORT_FILE = "speed_independent_templates.txt"
     }
 }
