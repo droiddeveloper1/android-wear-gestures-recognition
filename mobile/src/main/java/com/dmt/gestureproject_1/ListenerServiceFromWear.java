@@ -65,10 +65,24 @@ public class ListenerServiceFromWear extends WearableListenerService {
                 String[] sensor_datum;
                 for(String line_of_data : sensor_lines)
                 {
-                    sensor_datum = line_of_data.split(DELIMITER);
-                    vectors.add(new Coord3D(Double.parseDouble(sensor_datum[0]),    // X acceleration vector
-                                            Double.parseDouble(sensor_datum[1]),    // Y acceleration vector
-                                            Double.parseDouble(sensor_datum[2])));  // Z acceleration vector
+                    // skip empty or malformed lines (e.g. an empty capture arrives as "")
+                    sensor_datum = line_of_data.trim().split(DELIMITER);
+                    if(sensor_datum.length < 3)
+                        continue;
+                    try {
+                        vectors.add(new Coord3D(Double.parseDouble(sensor_datum[0].trim()),    // X acceleration vector
+                                                Double.parseDouble(sensor_datum[1].trim()),    // Y acceleration vector
+                                                Double.parseDouble(sensor_datum[2].trim())));  // Z acceleration vector
+                    } catch (NumberFormatException e) {
+                        android.util.Log.w("ListenerServiceFromWear", "Skipping malformed sample: " + line_of_data);
+                    }
+                }
+
+                if(vectors.isEmpty())
+                {
+                    // nothing usable was captured (all samples below the noise threshold)
+                    android.util.Log.w("ListenerServiceFromWear", "Received empty gesture capture; ignoring");
+                    return;
                 }
                 localIntent.putParcelableArrayListExtra("vectors", vectors);
             }

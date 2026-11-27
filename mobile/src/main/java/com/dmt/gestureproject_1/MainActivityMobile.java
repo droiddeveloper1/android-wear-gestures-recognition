@@ -44,11 +44,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 public class MainActivityMobile extends Activity
 {
@@ -82,6 +77,17 @@ public class MainActivityMobile extends Activity
             chartPane.setVisibility(View.GONE);
             shapeAnalyzerBtn.setVisibility(View.GONE);
 
+            // a single listener (added once) that zoom-to-fits whichever chart is currently shown
+            // when the layout changes; previously a new one was added on every render
+            chartPane.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int left, int top, int right,
+                                           int bottom, int oldLeft, int oldTop, int oldRight,
+                                           int oldBottom) {
+                    chartPane.zoomToFit(right - left, bottom - top);
+                }
+            });
+
             mesgFilter.addAction("sensordata_transmission");
 
             mp = MediaPlayer.create(this, R.raw.bleep1);
@@ -91,7 +97,8 @@ public class MainActivityMobile extends Activity
                 @Override
                 public void onReceive(Context context, Intent intent) {
                     if(intent.getStringExtra(ListenerServiceFromWear.INITIALIZATION)!=null) {
-                        mp.start();       // audio click to indicate start of measurements
+                        if(mp != null)
+                            mp.start();   // audio click to indicate start of measurements
                         dataCollection = new XYZSeriesCollection();
                         count=0;
                     }
@@ -171,124 +178,38 @@ public class MainActivityMobile extends Activity
 
     }
 
+    private static final Constants.SHAPE_TYPE[] CANDIDATE_SHAPES = {
+            Constants.SHAPE_TYPE.CIRCLE,
+            Constants.SHAPE_TYPE.SQUARE,
+            Constants.SHAPE_TYPE.TRIANGLE,
+            Constants.SHAPE_TYPE.VEE,
+            Constants.SHAPE_TYPE.LINE
+    };
+
+    /**
+     * Compares the gesture's descriptors against every predefined template and shows the best match.
+     * The work is tiny (a few templates x 8 harmonics), so it runs in a plain loop rather than a thread pool.
+     */
     private void classifyShape(List<List<Double>> descriptors)
     {
-        final CopyOnWriteArrayList<EllipticFourierDistanceMeasure.Distance> combinedMetricsConcurrent = new CopyOnWriteArrayList<EllipticFourierDistanceMeasure.Distance>();
+        List<EllipticFourierDistanceMeasure.Distance> combinedMetrics = new ArrayList<EllipticFourierDistanceMeasure.Distance>();
+
+        for(Constants.SHAPE_TYPE shape : CANDIDATE_SHAPES)
+        {
+            try {
+                EllipticFourierDistanceMeasure comparator = new EllipticFourierDistanceMeasure(descriptors, shape);
+                combinedMetrics.addAll(comparator.computeDistanceMetric());
+            } catch(Exception ex) {
+                android.util.Log.e("MainActivityMobile", "Distance computation failed for " + shape, ex);
+            }
+        }
 
         try {
-
-            final List<List<Double>> descriptorsForThread = descriptors;
-            int MAX_CONCURRENT = 5;
-            ExecutorService executor = Executors.newFixedThreadPool(MAX_CONCURRENT);
-            Callable<Void> callableCircle = new Callable<Void>() {
-                @Override
-                public Void call()
-                {
-                    try {
-                        EllipticFourierDistanceMeasure comparator_circle = new EllipticFourierDistanceMeasure(descriptorsForThread, Constants.SHAPE_TYPE.CIRCLE);
-                        final List<EllipticFourierDistanceMeasure.Distance> distanceToCircle = comparator_circle.computeDistanceMetric();
-                        combinedMetricsConcurrent.addAll(distanceToCircle);
-
-                    }catch(Exception ex)
-                    {
-                        // @ToDo --
-                    }
-
-                    return(null);
-                }
-            };
-            Callable<Void> callableSquare = new Callable<Void>() {
-                @Override
-                public Void call()
-                {
-                    try {
-                        EllipticFourierDistanceMeasure comparator_square = new EllipticFourierDistanceMeasure(descriptorsForThread, Constants.SHAPE_TYPE.SQUARE);
-                        final List<EllipticFourierDistanceMeasure.Distance> distanceToSquare = comparator_square.computeDistanceMetric();
-                        combinedMetricsConcurrent.addAll(distanceToSquare);
-
-                    }catch(Exception ex)
-                    {
-                        // @ToDo --
-                    }
-                    return(null);
-                }
-            };
-            Callable<Void> callableTriangle = new Callable<Void>() {
-                @Override
-                public Void call()
-                {
-                    try {
-                        EllipticFourierDistanceMeasure comparator_triangle = new EllipticFourierDistanceMeasure(descriptorsForThread, Constants.SHAPE_TYPE.TRIANGLE);
-                        final List<EllipticFourierDistanceMeasure.Distance> distanceToTriangle = comparator_triangle.computeDistanceMetric();
-                        combinedMetricsConcurrent.addAll(distanceToTriangle);
-
-                    }catch(Exception ex)
-                    {
-                        // @ToDo --
-                    }
-                    return(null);
-                }
-            };
-            Callable<Void> callableVee = new Callable<Void>() {
-                @Override
-                public Void call()
-                {
-                    try {
-                        EllipticFourierDistanceMeasure comparator_vee = new EllipticFourierDistanceMeasure(descriptorsForThread, Constants.SHAPE_TYPE.VEE);
-                        final List<EllipticFourierDistanceMeasure.Distance> distanceToVee = comparator_vee.computeDistanceMetric();
-                        combinedMetricsConcurrent.addAll(distanceToVee);
-
-                    }catch(Exception ex)
-                    {
-                        // @ToDo --
-                    }
-
-                    return(null);
-                }
-            };
-            Callable<Void> callableLine = new Callable<Void>() {
-                @Override
-                public Void call()
-                {
-                    try {
-                        EllipticFourierDistanceMeasure comparator_line = new EllipticFourierDistanceMeasure(descriptorsForThread, Constants.SHAPE_TYPE.LINE);
-                        final List<EllipticFourierDistanceMeasure.Distance> distanceToLine = comparator_line.computeDistanceMetric();
-                        combinedMetricsConcurrent.addAll(distanceToLine);
-
-                    }catch(Exception ex)
-                    {
-                        // @ToDo --
-                    }
-
-                    return(null);
-                }
-            };
-
-            // spawn worker threads
-            //
-            Future<Void> future1 = executor.submit(callableCircle);
-            Future<Void> future2 = executor.submit(callableSquare);
-            Future<Void> future3 = executor.submit(callableTriangle);
-            Future<Void> future4 = executor.submit(callableVee);
-            Future<Void> future5 = executor.submit(callableLine);
-
-            // a rendezvous barrier to wait for all threads to complete
-            //
-            future1.get();
-            future2.get();
-            future3.get();
-            future4.get();
-            future5.get();
-
-            // all threads have completed their computations, so now attempt to classify the user's gesture
-            // by identifying the best match in the predefined gestures set
-            //
-            Constants.SHAPE_TYPE classification = EllipticFourierDistanceMeasure.findBestMatch(combinedMetricsConcurrent);
+            // identify the best match in the predefined gestures set
+            Constants.SHAPE_TYPE classification = EllipticFourierDistanceMeasure.findBestMatch(combinedMetrics);
             Toast.makeText(this,"CLASSIFICATION : "+classification,Toast.LENGTH_LONG).show();
-
-        }catch(Exception ex){
-            String mesg = ex.getMessage();
-            System.out.println(mesg);
+        } catch(Exception ex) {
+            android.util.Log.e("MainActivityMobile", "Classification failed", ex);
         }
     }
 
@@ -358,18 +279,7 @@ public class MainActivityMobile extends Activity
         scatterPlot = Chart3DFactory.createScatterChart("Accelerometer Scatter Plot", "original gravity-filtered deltas", dataCollection, "X_delta", "Y_delta", "Z_delta");
 
         csv.setChart(scatterPlot);
-
-        // here we add a listener that will zoom-to-fit the new chart when
-        // the layout changes...
-        csv.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(View v, int left, int top, int right,
-                                       int bottom, int oldLeft, int oldTop, int oldRight,
-                                       int oldBottom) {
-                csv.zoomToFit(right - left, bottom - top);
-            }
-        });
-
+        // zoom-to-fit on layout changes is handled by the single listener registered in onCreate()
     }
 
 
@@ -396,18 +306,7 @@ public class MainActivityMobile extends Activity
         scatterPlot2D = Chart3DFactory.createScatterChart("Accelerometer Scatter Plot", "after PCA(SVD) 2D data compression", dataCollection2D, "X_delta", "Y_delta", "Z_delta");
 
         csv.setChart(scatterPlot2D);
-
-        // here we add a listener that will zoom-to-fit the new chart when
-        // the layout changes...
-        csv.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(View v, int left, int top, int right,
-                                       int bottom, int oldLeft, int oldTop, int oldRight,
-                                       int oldBottom) {
-                csv.zoomToFit(right - left, bottom - top);
-            }
-        });
-
+        // zoom-to-fit on layout changes is handled by the single listener registered in onCreate()
     }
 
     @Override
@@ -424,6 +323,15 @@ public class MainActivityMobile extends Activity
     public void onStop() {
         unregisterReceiver(updateUIReceiver);
         super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if(mp != null) {
+            mp.release();     // free the native audio resources held by the MediaPlayer
+            mp = null;
+        }
+        super.onDestroy();
     }
 
     @Override

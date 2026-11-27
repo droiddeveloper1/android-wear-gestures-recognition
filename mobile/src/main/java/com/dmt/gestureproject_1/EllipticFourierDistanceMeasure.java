@@ -25,7 +25,6 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Utility class for vector comparator (vector similarity calculations) on Elliptic Fourier datasets
@@ -70,18 +69,19 @@ public class EllipticFourierDistanceMeasure
      *
      * @return
      */
-    public static Constants.SHAPE_TYPE findBestMatch(CopyOnWriteArrayList<Distance> listOfDistanceMeasures)
+    public static Constants.SHAPE_TYPE findBestMatch(List<Distance> listOfDistanceMeasures)
     {
         Constants.SHAPE_TYPE classification = Constants.SHAPE_TYPE.UNKNOWN;
 
-        // convert concurrent list into non-concurrent list prior to sort attempt
-        ArrayList<Distance> nonConcurrentList = new ArrayList<Distance>();
-        for(Distance d : listOfDistanceMeasures)
-            nonConcurrentList.add(d);
+        if(listOfDistanceMeasures == null || listOfDistanceMeasures.isEmpty())
+            return(classification);
 
-        Collections.sort(nonConcurrentList);
+        // sort a copy so the caller's list is left untouched
+        ArrayList<Distance> sortedList = new ArrayList<Distance>(listOfDistanceMeasures);
 
-        Distance closestMatch = nonConcurrentList.get(0);
+        Collections.sort(sortedList);
+
+        Distance closestMatch = sortedList.get(0);
 
         classification = closestMatch.getShape();
 
