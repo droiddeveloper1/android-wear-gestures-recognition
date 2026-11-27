@@ -22,24 +22,22 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 
 class MainActivityWear : ComponentActivity() {
@@ -52,43 +50,74 @@ class MainActivityWear : ComponentActivity() {
     }
 
     override fun onStop() {
-        viewModel.cancelCapture()   // never leave the sensors running when the app isn't visible
+        viewModel.stopAll()   // never leave the sensors running when the app isn't visible
         super.onStop()
     }
 }
 
 @Composable
 fun WearApp(viewModel: WearViewModel) {
-    val status by viewModel.status.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // keep the screen (and so the activity and its sensors) alive for the whole capture
     val view = LocalView.current
-    val recording = status == CaptureStatus.Recording
-    DisposableEffect(recording) {
-        view.keepScreenOn = recording
+    DisposableEffect(state.keepScreenOn) {
+        view.keepScreenOn = state.keepScreenOn
         onDispose { view.keepScreenOn = false }
     }
 
     MaterialTheme {
         AppScaffold {
-            ScreenScaffold { contentPadding ->
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 12.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(text = statusText(status), textAlign = TextAlign.Center)
-                    Button(
-                        onClick = viewModel::captureAndSend,
-                        enabled = !status.isBusy,
-                        modifier = Modifier.padding(top = 12.dp),
-                    ) {
-                        Text(stringResource(R.string.send_data))
+            val listState = rememberScalingLazyListState()
+            ScreenScaffold(scrollState = listState) { contentPadding ->
+                ScalingLazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxWidth()) {
+                    if (state.autoDetect) {
+                        item {
+                            Text(
+                                text = state.detectorState?.let { phaseText(it) } ?: statusText(state.status),
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        if (state.detectorState != null && state.status != CaptureStatus.Ready) {
+                            item { Text(statusText(state.status), textAlign = TextAlign.Center) }
+                        }
+                    } else {
+                        item { Text(statusText(state.status), textAlign = TextAlign.Center) }
+                        item {
+                            Button(onClick = viewModel::captureAndSend, enabled = !state.status.isBusy) {
+                                Text(stringResource(R.string.send_data))
+                            }
+                        }
+                    }
+                    item {
+                        SwitchButton(
+                            checked = state.autoDetect,
+                            onCheckedChange = viewModel::setAutoDetect,
+                            enabled = !state.status.isBusy || state.autoDetect,
+                            label = { Text(stringResource(R.string.auto_detect)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    item {
+                        SwitchButton(
+                            checked = state.flickToArm,
+                            onCheckedChange = viewModel::setFlickToArm,
+                            label = { Text(stringResource(R.string.flick_to_arm)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun phaseText(phase: MotionGestureDetector.State): String = when (phase) {
+    MotionGestureDetector.State.WAITING_FOR_FLICK -> stringResource(R.string.phase_waiting_for_flick)
+    MotionGestureDetector.State.SETTLING -> stringResource(R.string.phase_settling)
+    MotionGestureDetector.State.READY -> stringResource(R.string.phase_ready)
+    MotionGestureDetector.State.RECORDING -> stringResource(R.string.status_recording)
 }
 
 @Composable
@@ -100,5 +129,9 @@ private fun statusText(status: CaptureStatus): String = when (status) {
     is CaptureStatus.Sent -> stringResource(R.string.status_sent, status.accelerometerSamples)
     CaptureStatus.NoPhone -> stringResource(R.string.status_no_phone)
     CaptureStatus.NoSensorData -> stringResource(R.string.status_no_sensor)
+    CaptureStatus.NoMotionSensor -> stringResource(R.string.status_no_motion_sensor)
+    is CaptureStatus.Discarded -> stringResource(
+        if (status.reason == MotionGestureDetector.Reason.TOO_SHORT) R.string.status_too_short else R.string.status_too_long
+    )
     is CaptureStatus.Failed -> stringResource(R.string.status_failed, status.reason)
 }

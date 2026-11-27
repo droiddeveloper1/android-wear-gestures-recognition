@@ -39,12 +39,17 @@ object LegacyGestureFilter {
     private const val UPDATE_INTERVAL_NS = 25_000_000L
     private const val TICK_INTERVAL_NS = 23_000_000L    // old code: 750 ms / (30 data points + 2), integer ms
 
-    /** @return the selected raw accelerometer readings as {x, y, z}, in time order */
-    fun select(accelerometer: List<Sample>, windowMs: Long = GestureProtocol.CAPTURE_WINDOW_MS): List<FloatArray> {
+    /**
+     * @param windowMs length of the tick window; null (the default) uses the span of the samples, so a
+     *                 750 ms button capture behaves like the original app and an auto-detected gesture of any
+     *                 length is covered without ticking past its last reading
+     * @return the selected raw accelerometer readings as {x, y, z}, in time order
+     */
+    fun select(accelerometer: List<Sample>, windowMs: Long? = null): List<FloatArray> {
         if (accelerometer.isEmpty()) return emptyList()
         val samples = accelerometer.sortedBy { it.timestampNs }
         val startNs = samples.first().timestampNs
-        val windowNs = windowMs * 1_000_000L
+        val windowNs = windowMs?.let { it * 1_000_000L } ?: (samples.last().timestampNs - startNs + 1)
 
         val state = State()
         val selected = ArrayList<FloatArray>()

@@ -39,6 +39,12 @@ class Haptics(context: Context) {
 
     fun captureEnded() = play(VibrationEffect.EFFECT_DOUBLE_CLICK)
 
+    /** Auto-detection: the wrist flick was recognised. */
+    fun armed() = play(VibrationEffect.EFFECT_TICK)
+
+    /** Auto-detection: a movement was too short or too long to be a gesture. */
+    fun discarded() = play(VibrationEffect.EFFECT_HEAVY_CLICK)
+
     private fun play(effect: Int) {
         val v = vibrator ?: return
         if (v.hasVibrator()) v.vibrate(VibrationEffect.createPredefined(effect))

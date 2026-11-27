@@ -12,5 +12,14 @@
     <string name="status_no_phone">Phone app not reachable</string>
     <string name="status_no_sensor">No accelerometer data</string>
     <string name="status_failed">Failed: %1$s</string>
+    <string name="status_no_motion_sensor">Auto-detect needs a gyroscope</string>
+    <string name="status_too_short">Too short - try again</string>
+    <string name="status_too_long">Too long - try again</string>
+
+    <string name="auto_detect">Auto-detect</string>
+    <string name="flick_to_arm">Flick to arm</string>
+    <string name="phase_waiting_for_flick">Flick wrist to start</string>
+    <string name="phase_settling">Hold still…</string>
+    <string name="phase_ready">Draw a shape</string>
 
 </resources>
