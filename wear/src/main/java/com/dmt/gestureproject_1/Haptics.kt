@@ -25,7 +25,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 
 /** Short vibrations marking the start and end of a capture (replaces the red-screen feedback). */
-class Haptics(context: Context) {
+class Haptics(context: Context) : CaptureFeedback {
 
     private val vibrator: Vibrator? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -35,15 +35,13 @@ class Haptics(context: Context) {
             context.getSystemService(Vibrator::class.java)
         }
 
-    fun captureStarted() = play(VibrationEffect.EFFECT_CLICK)
+    override fun captureStarted() = play(VibrationEffect.EFFECT_CLICK)
 
-    fun captureEnded() = play(VibrationEffect.EFFECT_DOUBLE_CLICK)
+    override fun captureEnded() = play(VibrationEffect.EFFECT_DOUBLE_CLICK)
 
-    /** Auto-detection: the wrist flick was recognised. */
-    fun armed() = play(VibrationEffect.EFFECT_TICK)
+    override fun armed() = play(VibrationEffect.EFFECT_TICK)
 
-    /** Auto-detection: a movement was too short or too long to be a gesture. */
-    fun discarded() = play(VibrationEffect.EFFECT_HEAVY_CLICK)
+    override fun discarded() = play(VibrationEffect.EFFECT_HEAVY_CLICK)
 
     private fun play(effect: Int) {
         val v = vibrator ?: return

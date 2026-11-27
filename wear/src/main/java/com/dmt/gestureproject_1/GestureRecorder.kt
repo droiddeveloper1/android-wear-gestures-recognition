@@ -39,7 +39,7 @@ import kotlinx.coroutines.flow.callbackFlow
  *
  * Sensors are only registered while recording, so nothing runs in the background.
  */
-class GestureRecorder(context: Context) {
+class GestureRecorder(context: Context) : MotionSensors {
 
     private val sensorManager = context.getSystemService(SensorManager::class.java)
 
@@ -54,7 +54,7 @@ class GestureRecorder(context: Context) {
      * so sensor start-up delay doesn't shorten it. Must be called from the main thread (sensor callbacks are
      * delivered there too, so the buffers need no locking). Cancelling the coroutine stops the sensors.
      */
-    suspend fun record(windowMs: Long = GestureProtocol.CAPTURE_WINDOW_MS): GestureCapture {
+    override suspend fun record(windowMs: Long): GestureCapture {
         val sensors = sensorTypes.mapNotNull { (channel, type) ->
             sensorManager?.getDefaultSensor(type)?.let { channel to it }
         }.toMap()
@@ -86,8 +86,7 @@ class GestureRecorder(context: Context) {
         return GestureCapture(buffers.mapValues { (_, samples) -> samples.filter { it.timestampNs in startNs..endNs } })
     }
 
-    /** The channels this watch has sensors for. */
-    fun availableChannels(): Set<Channel> =
+    override fun availableChannels(): Set<Channel> =
         sensorTypes.filterValues { sensorManager?.getDefaultSensor(it) != null }.keys
 
     /**
@@ -95,7 +94,7 @@ class GestureRecorder(context: Context) {
      * Samples may be batched by up to [STREAM_BATCH_LATENCY_US], which lets the sensor hub sleep between
      * deliveries; detection only needs to react within a few hundred milliseconds.
      */
-    fun stream(): Flow<Pair<Channel, Sample>> = callbackFlow {
+    override fun stream(): Flow<Pair<Channel, Sample>> = callbackFlow {
         val sensors = sensorTypes.mapNotNull { (channel, type) -> sensorManager?.getDefaultSensor(type)?.let { channel to it } }
         val channelByType = sensors.associate { (channel, sensor) -> sensor.type to channel }
         val listener = object : SensorEventListener {

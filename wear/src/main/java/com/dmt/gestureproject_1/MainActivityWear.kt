@@ -42,7 +42,7 @@ import androidx.wear.compose.material3.Text
 
 class MainActivityWear : ComponentActivity() {
 
-    private val viewModel: WearViewModel by viewModels()
+    private val viewModel: WearViewModel by viewModels { WearViewModel.Factory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

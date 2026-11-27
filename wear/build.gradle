@@ -15,6 +15,7 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInteger()
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -32,6 +33,11 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        // android.util.Log calls in the ViewModel do nothing in JVM unit tests instead of throwing
+        unitTests.returnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -47,4 +53,14 @@ dependencies {
     implementation libs.wear.compose.foundation
 
     testImplementation libs.junit
+    testImplementation libs.kotlinx.coroutines.test
+
+    androidTestImplementation libs.junit
+    androidTestImplementation libs.androidx.test.runner
+    androidTestImplementation libs.androidx.test.core.ktx
+    androidTestImplementation libs.androidx.test.ext.junit
+    androidTestImplementation libs.kotlinx.coroutines.test
+    androidTestImplementation platform(libs.compose.bom)
+    androidTestImplementation libs.compose.ui.test.junit4
+    debugImplementation libs.compose.ui.test.manifest
 }

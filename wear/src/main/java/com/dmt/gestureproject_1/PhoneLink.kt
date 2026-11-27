@@ -21,12 +21,11 @@ package com.dmt.gestureproject_1
 import android.content.Context
 import com.dmt.gestureproject_1.shared.GestureProtocol
 import com.google.android.gms.wearable.CapabilityClient
-import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.tasks.await
 
 /** Finds the phone running the companion app and sends messages to it (replaces GoogleApiClient/MessageApi). */
-class PhoneLink(context: Context) {
+class PhoneLink(context: Context) : PhoneConnection {
 
     private val capabilityClient = Wearable.getCapabilityClient(context)
     private val messageClient = Wearable.getMessageClient(context)
@@ -35,15 +34,15 @@ class PhoneLink(context: Context) {
      * Returns a reachable node that has the phone app installed, preferring one connected directly,
      * or null if there is none. (The old code used whichever connected node happened to be listed last.)
      */
-    suspend fun findPhone(): Node? {
+    override suspend fun findPhone(): String? {
         val nodes = capabilityClient
             .getCapability(GestureProtocol.CAPABILITY_GESTURE_RECEIVER, CapabilityClient.FILTER_REACHABLE)
             .await()
             .nodes
-        return nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull()
+        return (nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull())?.id
     }
 
-    suspend fun send(node: Node, path: String, payload: ByteArray = ByteArray(0)) {
-        messageClient.sendMessage(node.id, path, payload).await()
+    override suspend fun send(phoneId: String, path: String, payload: ByteArray) {
+        messageClient.sendMessage(phoneId, path, payload).await()
     }
 }

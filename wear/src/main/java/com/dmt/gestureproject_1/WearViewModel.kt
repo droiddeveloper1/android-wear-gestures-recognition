@@ -18,15 +18,16 @@
 
 package com.dmt.gestureproject_1
 
-import android.app.Application
 import android.util.Log
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewModelScope
 import com.dmt.gestureproject_1.shared.Channel
 import com.dmt.gestureproject_1.shared.GestureCapture
 import com.dmt.gestureproject_1.shared.GestureCodec
 import com.dmt.gestureproject_1.shared.GestureProtocol
-import com.google.android.gms.wearable.Node
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,11 +66,15 @@ data class WearUiState(
     val keepScreenOn: Boolean get() = autoDetect || status == CaptureStatus.Recording
 }
 
-class WearViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val recorder = GestureRecorder(application)
-    private val phone = PhoneLink(application)
-    private val haptics = Haptics(application)
+/**
+ * Drives the watch app: button captures, and continuous auto-detection. The sensors, phone link and haptics are
+ * passed in ([Factory] supplies the real ones), so the logic can be unit-tested with fakes.
+ */
+class WearViewModel(
+    private val recorder: MotionSensors,
+    private val phone: PhoneConnection,
+    private val haptics: CaptureFeedback,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WearUiState())
     val uiState: StateFlow<WearUiState> = _uiState.asStateFlow()
@@ -132,7 +137,7 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
         autoJob = viewModelScope.launch {
             try {
                 setStatus(CaptureStatus.FindingPhone)
-                var node: Node = phone.findPhone() ?: return@launch disableAuto(CaptureStatus.NoPhone)
+                var node: String = phone.findPhone() ?: return@launch disableAuto(CaptureStatus.NoPhone)
 
                 val channels = recorder.availableChannels()
                 val energyChannel = when {
@@ -200,7 +205,7 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(autoDetect = false, detectorState = null, status = status) }
     }
 
-    private suspend fun send(node: Node, capture: GestureCapture) {
+    private suspend fun send(node: String, capture: GestureCapture) {
         val accelerometerSamples = capture.samples(Channel.ACCELEROMETER).size
         if (accelerometerSamples == 0) return setStatus(CaptureStatus.NoSensorData)
         setStatus(CaptureStatus.Sending)
@@ -208,7 +213,15 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
         setStatus(CaptureStatus.Sent(accelerometerSamples))
     }
 
-    private companion object {
-        const val TAG = "WearViewModel"
+    companion object {
+        private const val TAG = "WearViewModel"
+
+        /** Creates the ViewModel with the watch's real sensors, phone link and haptics. */
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
+                WearViewModel(GestureRecorder(app), PhoneLink(app), Haptics(app))
+            }
+        }
     }
 }

@@ -59,6 +59,7 @@ Tests:
   adb -s <phone> shell am instrument -w com.dmt.gestureproject_1.test/androidx.test.runner.AndroidJUnitRunner
   ```
   The phone must be unlocked with the screen on for the UI tests.
+- For the watch app, the JVM unit tests cover the motion detector (thresholds, settling, smoothing, flick arming, fixed capture window) and the ViewModel's button and auto-detect flows, using fake sensors, phone link and haptics. Its instrumented tests (`wear/src/androidTest`) run on the watch: the real sensors, vibration and phone lookup, plus the watch screen with fake hardware. Run them the same way with the `wear` APKs and `adb -s <watch>`; the watch app stores no data, so `./gradlew :wear:connectedDebugAndroidTest` is also fine (reinstall the app afterwards).
 
 Usage:
 ------
