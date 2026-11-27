@@ -20,8 +20,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Receives gesture data from the watch. BIND_LISTENER is no longer supported;
-             listeners must declare the specific event and path they handle. -->
+        <!-- Receives gesture messages from the watch (paths under GestureProtocol.PATH_PREFIX). -->
         <service
             android:name=".ListenerServiceFromWear"
             android:exported="true">
@@ -30,7 +29,7 @@
                 <data
                     android:scheme="wear"
                     android:host="*"
-                    android:pathPrefix="/sensor-data-wear" />
+                    android:pathPrefix="/gesture" />
             </intent-filter>
         </service>
     </application>

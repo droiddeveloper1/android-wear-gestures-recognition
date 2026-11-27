@@ -1,10 +1,12 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = 'com.dmt.gestureproject_1'
     compileSdk = libs.versions.compileSdk.get().toInteger()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInteger()
 
     defaultConfig {
         // must match the mobile module's applicationId so the Wearable Data Layer pairs the two apps
@@ -26,10 +28,21 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {
+    implementation project(':shared')
     implementation libs.play.services.wearable
-    implementation libs.wearable.support
-    compileOnly libs.wearable.provided
+    implementation libs.kotlinx.coroutines.play.services
+    implementation libs.androidx.activity.compose
+    implementation libs.androidx.lifecycle.viewmodel.compose
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.ui
+    implementation libs.wear.compose.material3
+    implementation libs.wear.compose.foundation
 }

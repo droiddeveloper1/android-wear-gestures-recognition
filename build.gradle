@@ -1,4 +1,13 @@
-// Top-level build file. Versions live in gradle/libs.versions.toml; module configuration is in mobile/ and wear/.
+// Top-level build file. Versions live in gradle/libs.versions.toml; module configuration is in mobile/, wear/ and shared/.
+buildscript {
+    dependencies {
+        // AGP's built-in Kotlin support uses the newest Kotlin Gradle plugin on the classpath
+        classpath libs.kotlin.gradle.plugin
+    }
+}
+
 plugins {
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.compose) apply false
 }

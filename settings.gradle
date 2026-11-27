@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = 'android-wear-gestures-recognition'
-include ':mobile', ':wear'
+include ':mobile', ':wear', ':shared'

@@ -1,0 +1,24 @@
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+// Code shared by the phone and watch apps: the message protocol, the binary payload codec and the
+// legacy sample filter. Kotlin is compiled by AGP's built-in Kotlin support.
+android {
+    namespace = 'com.dmt.gestureproject_1.shared'
+    compileSdk = libs.versions.compileSdk.get().toInteger()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInteger()
+
+    defaultConfig {
+        minSdk = libs.versions.minSdkMobile.get().toInteger()
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation libs.junit
+}

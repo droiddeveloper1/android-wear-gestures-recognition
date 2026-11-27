@@ -1,18 +1,39 @@
 [versions]
 agp = "9.4.1"
-compileSdk = "36"
+# AGP compiles Kotlin itself (built-in Kotlin); this pins a newer Kotlin than AGP's default 2.2.10
+kotlin = "2.3.21"
+# compile against API 37.2 (current AndroidX/Compose require 37.1+); targetSdk stays 36
+compileSdk = "37"
+compileSdkMinor = "2"
 targetSdk = "36"
 minSdkMobile = "26"
 minSdkWear = "30"
 playServicesWearable = "19.0.0"
-wearableSupport = "2.9.0"
 ejml = "0.43.1"
+coroutines = "1.11.0"
+composeBom = "2026.11.01"
+activityCompose = "1.13.0"
+lifecycle = "2.11.1"
+wearCompose = "1.7.2"
+junit = "4.13.2"
 
 [libraries]
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "playServicesWearable" }
-wearable-support = { module = "com.google.android.support:wearable", version.ref = "wearableSupport" }
-wearable-provided = { module = "com.google.android.wearable:wearable", version.ref = "wearableSupport" }
 ejml-ddense = { module = "org.ejml:ejml-ddense", version.ref = "ejml" }
+kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wearCompose" }
+wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wearCompose" }
+junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

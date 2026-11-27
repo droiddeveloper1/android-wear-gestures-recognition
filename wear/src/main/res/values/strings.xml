@@ -2,9 +2,15 @@
 <resources>
 
     <string name="app_name">Gestures Project 1</string>
-    <string name="hello_round">Hello Round World!</string>
-    <string name="hello_square">Hello Square World!</string>
-    <string name="accel_demo">:: Sensor Demo ::</string>
     <string name="send_data">Send2Phone</string>
+
+    <string name="status_ready">Tap and draw a shape</string>
+    <string name="status_finding_phone">Looking for phone…</string>
+    <string name="status_recording">Recording…</string>
+    <string name="status_sending">Sending…</string>
+    <string name="status_sent">Sent %1$d samples</string>
+    <string name="status_no_phone">Phone app not reachable</string>
+    <string name="status_no_sensor">No accelerometer data</string>
+    <string name="status_failed">Failed: %1$s</string>
 
 </resources>

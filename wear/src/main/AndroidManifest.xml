@@ -3,15 +3,17 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="true"/>
+    <!-- used when present; the capture works without them -->
+    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false"/>
+
+    <!-- haptic feedback at the start and end of a capture -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:allowBackup="true"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:theme="@android:style/Theme.DeviceDefault" >
-
-        <!-- provided at runtime by the watch; needed by the wearable support library (WatchViewStub) -->
-        <uses-library android:name="com.google.android.wearable" android:required="false" />
 
         <!-- this watch app needs the companion phone app to do the recognition -->
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />

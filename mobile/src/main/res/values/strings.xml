@@ -1,11 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gestures Project 1</string>
-    <string name="hello_world">Hello world!</string>
-    <string name="action_settings">select shape:</string>
+
     <string name="action_circle">Circle</string>
     <string name="action_square">Square</string>
     <string name="action_line">Line</string>
     <string name="action_vee">Vee</string>
     <string name="action_triangle">Triangle</string>
+
+    <string name="record_as_menu">Label saved descriptors</string>
+    <string name="record_as_label">Saving descriptors as: %1$s</string>
+    <string name="record_as_none">Saving descriptors as: unlabelled (choose a shape in the menu)</string>
+
+    <string name="toggle_view">3D-2D toggle</string>
+    <string name="analyze">Elliptic Fourier Descriptor</string>
+    <string name="classification">Classification: %1$s</string>
+    <string name="empty_state">Draw a shape with the watch, then tap Send2Phone on it.</string>
+    <string name="received_samples">%1$d samples after the noise filter</string>
+
+    <string name="plot_title">Accelerometer Scatter Plot</string>
+    <string name="plot_subtitle_3d">raw accelerometer readings (incl. gravity), centred - drag to rotate, pinch to zoom</string>
+    <string name="plot_subtitle_2d">after PCA(SVD) 2D data compression (mean removed)</string>
+
+    <string name="msg_no_data">You must first generate motion data from wearable.</string>
+    <string name="msg_no_movement">No movement above the noise level was captured. Try again.</string>
+    <string name="msg_too_few_points">Not enough points to analyse (%1$d). Try a bigger movement.</string>
+    <string name="msg_switch_to_2d">Switch to the 2D view first.</string>
+    <string name="msg_saved">Descriptors appended to %1$s</string>
+    <string name="msg_save_failed">Could not save descriptors: %1$s</string>
 </resources>

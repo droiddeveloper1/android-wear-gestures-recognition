@@ -17,7 +17,7 @@ The app behaves in two modes: (1)it analyzes the wearable's motion/gesture, (2) 
 
 Details:
 --------
-The Android Wear component collects triple-axis accelerometer information and sends it (via Bluetooth MessageApi) to the paired Android phone/mobile device. The Android mobile app then applies PCA(Principal Components Analysis) to reduce the dimensionality of the received 3D data to 2D for further analysis. I used a PCA algorithm based on SVD(Singular Value Decomposition), as opposed to the EVD(Eigenvalue Decomposition) alternative, because although EVD may be computationally faster, it is not guaranteed to be numerically stable. Elliptic Fourier Descriptors(EFD) of the 2D data are then computed (just the first 8 harmonics,) and compared to the set of pre-computed descriptors. EFD was chosen over other competing techniques (Hidden Markov Models, Dynamic Time Warping, Recurrent Neural Networks, etc.) due to the availability of an efficient mobile library, its speed of computation, and its rotation-, scale- and translation-invariance properties.
+The Android Wear component records the accelerometer, linear-acceleration and gyroscope sensors at 100 Hz with timestamps and sends them (Wearable Data Layer MessageClient, binary payload) to the phone app, which it finds through the `gesture_receiver` capability. The phone applies the original watch app's noise filter to the accelerometer stream (`LegacyGestureFilter`), so recognition sees the same input the built-in templates were recorded from; the other sensor streams are kept for future use. The Android mobile app then applies PCA(Principal Components Analysis) to reduce the dimensionality of the received 3D data to 2D for further analysis. I used a PCA algorithm based on SVD(Singular Value Decomposition), as opposed to the EVD(Eigenvalue Decomposition) alternative, because although EVD may be computationally faster, it is not guaranteed to be numerically stable. Elliptic Fourier Descriptors(EFD) of the 2D data are then computed (just the first 8 harmonics,) and compared to the set of pre-computed descriptors. EFD was chosen over other competing techniques (Hidden Markov Models, Dynamic Time Warping, Recurrent Neural Networks, etc.) due to the availability of an efficient mobile library, its speed of computation, and its rotation-, scale- and translation-invariance properties.
 For those interested, the following sites contain more information about EFDs:
 http://demonstrations.wolfram.com/FourierDescriptors/
 https://www.youtube.com/watch?v=jMI8a9Jg8N0
@@ -25,7 +25,7 @@ http://knight.temple.edu/~lakamper/courses/cis9601_2009/etc/fourierShape.pdf
 http://research.cs.tamu.edu/prism/lectures/pr/pr_l29.pdf
 The PCA, SVD and matrix computations are done using Efficient Java Matrix Library (EJML, https://ejml.org/), pulled from Maven Central as `org.ejml:ejml-ddense`.
 
-The scatter plots are drawn by a small built-in Canvas view (`ScatterPlotView`): drag to rotate the 3D view, pinch to zoom. (Earlier versions used the closed-source OrsonCharts library, which is no longer needed.)
+The scatter plots are drawn by a small Compose Canvas (`ScatterPlot.kt`): drag to rotate the 3D view, pinch to zoom. (Earlier versions used the closed-source OrsonCharts library, which is no longer needed.)
 
 In summary, the gesture recognition algorithm comprises of several components:
 1. collect 3D acceleration data from the wearable
@@ -47,14 +47,14 @@ Requires JDK 17 or newer and the Android SDK (API 36); Android Studio Rabbit and
 Usage:
 Android Wear bluetooth debugging instructions can be found here:- https://developer.android.com/training/wearables/apps/bt-debugging.html
 
-After pairing the Android wearable with the mobile device, install both components of the app. On the wearable UI, click the "Send2Phone" button to start capturing accelerometer data. Default capture window is 750ms (SAMPLE_PERIOD in MainActivityWear.java). The wearable UI will turn from black to red while motion data is being captured, then back to black again after data capture has completed.
+After pairing the Android wearable with the mobile device, install both components of the app. On the wearable UI, click the "Send2Phone" button to start capturing accelerometer data. Default capture window is 750ms (CAPTURE_WINDOW_MS in shared/GestureProtocol.kt). The watch vibrates once when capture starts and twice when it ends, and keeps the screen on in between.
 
 To obtain optimum classification results, start moving the wearable through the gesture as you tap on "Send2Phone". Do not tap on the button then wait to start the gesture as accelerometer zero-point "noise" will be captured as part of the valid data set; this will pollute the generated data and lead to misclassifications.
 
 On the mobile device, click the "3D-2D toggle" button to switch the scatter plot display between the full raw 3D vectors and the "flattened" 2D vectors in 3D accelerometer space.
 Use your finger(s) to manipulate, scale, and rotate the scatter plot in order to view the data from different perspectives.
 
-Click on the "Elliptic Fourier Descriptor" button to compute the EFD harmonics (just the lowest 8 harmonics) and to obtain a classification decision. The classification decision will appear as a Toast on the screen. By default, the EFD data will also be written out to a file in external storage on the mobile device (location: Android/data/com.dmt.gestureproject_1/files/GESTURES/ on the phone's shared storage; no storage permission is needed).
+Click on the "Elliptic Fourier Descriptor" button to compute the EFD harmonics (just the lowest 8 harmonics) and to obtain a classification decision. The classification decision appears at the top of the screen. By default, the EFD data will also be written out to a file in external storage on the mobile device (choose the shape label from the menu in the top bar; location: Android/data/com.dmt.gestureproject_1/files/GESTURES/ on the phone's shared storage; no storage permission is needed).
 This is a text file containing sets of EFD harmonics(4-tuples) that can be directly appended to the existing training set in the app.
 
 Improvements:
