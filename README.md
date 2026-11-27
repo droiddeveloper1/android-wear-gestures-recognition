@@ -76,11 +76,11 @@ Templates:
 Templates are plain-text data files, not code. The built-in ones live in `mobile/src/main/assets/templates/` (every `.txt` file there is loaded; each declares its method). The format is a `method:` line, then for each template a `SHAPE:` line followed by one `ax,ay,bx,by` line per harmonic, and optionally a `points:` line with the 2D outline.
 
 To record templates on the phone:
-1. Choose the shape in the menu (top right) and switch **Training** on (this selects the Speed-independent method).
+1. Switch **Training** on (this selects the Speed-independent method) and tap the shape to record in the **Record as** chips that appear under the switch.
 2. Capture the gesture on the watch, then tap "Elliptic Fourier Descriptor". The capture is classified against the existing templates and then added as a template of the chosen shape; it is used immediately.
 3. Record about 10 examples of each shape, in the capture mode you will use (button or auto-detect).
 
-The **Templates** screen lists the built-in counts and the recorded templates with their outlines; you can delete single templates or all of them. **Export** writes the recorded set to `Android/data/com.dmt.gestureproject_1/files/GESTURES/speed_independent_templates.txt` on the phone; copying that file into `mobile/src/main/assets/templates/` makes those templates built-in in the next build.
+The **Templates** screen lists the built-in counts and the recorded templates with their outlines, filtered by shape (with a count per shape); you can delete single templates, or all templates of the selected shape. The same capture can't be saved twice, so send a new capture from the watch before each save. **Export** writes the recorded set to `Android/data/com.dmt.gestureproject_1/files/GESTURES/speed_independent_templates.txt` on the phone; copying that file into `mobile/src/main/assets/templates/` makes those templates built-in in the next build.
 
 Improvements:
 -------------
