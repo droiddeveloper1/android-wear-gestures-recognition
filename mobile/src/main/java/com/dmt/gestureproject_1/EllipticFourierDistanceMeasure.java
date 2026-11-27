@@ -33,30 +33,17 @@ public class EllipticFourierDistanceMeasure
     private List<List<List<Double>>> referenceDescriptors;      // sets of known shape descriptors
     private Constants.SHAPE_TYPE referenceShapeType;
 
-    public EllipticFourierDistanceMeasure(List<List<Double>> unclassifiedShapeDescriptors, Constants.SHAPE_TYPE referenceShapeType) throws Exception
+    /**
+     * @param unclassifiedShapeDescriptors descriptors of the shape to classify
+     * @param referenceShapeType           shape that the reference templates represent
+     * @param referenceDescriptors         that shape's templates (each a list of harmonics), from {@code TemplateStore}
+     */
+    public EllipticFourierDistanceMeasure(List<List<Double>> unclassifiedShapeDescriptors, Constants.SHAPE_TYPE referenceShapeType,
+                                          List<List<List<Double>>> referenceDescriptors)
     {
         this.unclassifiedShapeDescriptors = unclassifiedShapeDescriptors;
         this.referenceShapeType = referenceShapeType;
-
-        switch(referenceShapeType){
-            case CIRCLE:
-                this.referenceDescriptors = Constants.DESCRIPTORS_CIRCLE;
-                break;
-            case SQUARE:
-                this.referenceDescriptors = Constants.DESCRIPTORS_SQUARE;
-                break;
-            case TRIANGLE:
-                this.referenceDescriptors = Constants.DESCRIPTORS_TRIANGLE;
-                break;
-            case VEE:
-                this.referenceDescriptors = Constants.DESCRIPTORS_VEE;
-                break;
-            case LINE:
-                this.referenceDescriptors = Constants.DESCRIPTORS_LINE;
-                break;
-            default:
-                throw new Exception("undefined shape type");
-        }
+        this.referenceDescriptors = referenceDescriptors;
     }
 
     /**

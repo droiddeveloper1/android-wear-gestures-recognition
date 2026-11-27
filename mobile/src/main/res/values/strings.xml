@@ -8,23 +8,55 @@
     <string name="action_vee">Vee</string>
     <string name="action_triangle">Triangle</string>
 
-    <string name="record_as_menu">Label saved descriptors</string>
-    <string name="record_as_label">Saving descriptors as: %1$s</string>
-    <string name="record_as_none">Saving descriptors as: unlabelled (choose a shape in the menu)</string>
+    <string name="record_as">Record as:</string>
+
+    <string name="method_classic">Classic</string>
+    <string name="method_speed_independent">Speed-independent</string>
+    <string name="training">Training: add captures as templates</string>
+    <string name="training_as">Each capture is added as a %1$s template</string>
+    <string name="training_no_shape">Choose the shape to record above</string>
+    <plurals name="active_templates">
+        <item quantity="one">Comparing with %1$d template (%2$s)</item>
+        <item quantity="other">Comparing with %1$d templates (%2$s)</item>
+    </plurals>
+    <string name="no_active_templates">No templates for this method yet - turn on Training to record some</string>
 
     <string name="toggle_view">3D-2D toggle</string>
     <string name="analyze">Elliptic Fourier Descriptor</string>
     <string name="classification">Classification: %1$s</string>
     <string name="empty_state">Draw a shape with the watch, then tap Send2Phone on it.</string>
-    <string name="received_samples">%1$d samples after the noise filter</string>
+    <string name="received_samples_classic">%1$d samples after the noise filter</string>
+    <string name="received_samples_speed_independent">%1$d samples, smoothed</string>
 
     <string name="plot_title">Accelerometer Scatter Plot</string>
-    <string name="plot_subtitle_3d">raw accelerometer readings (incl. gravity), centred - drag to rotate, pinch to zoom</string>
-    <string name="plot_subtitle_2d">after PCA(SVD) 2D data compression (mean removed)</string>
+    <string name="plot_subtitle_3d">accelerometer readings (incl. gravity) - drag to rotate, pinch to zoom</string>
+    <string name="plot_subtitle_2d_classic">after PCA(SVD) 2D data compression (mean removed)</string>
+    <string name="plot_subtitle_2d_speed_independent">after PCA(SVD), resampled to evenly spaced points along the path</string>
+
+    <string name="templates">Templates</string>
+    <string name="back">Back</string>
+    <string name="builtin_counts">Built-in: %1$d classic, %2$d speed-independent</string>
+    <string name="recorded_title">Recorded on this phone (speed-independent): %1$d</string>
+    <string name="recorded_none">None yet. Turn on Training, choose a shape, then capture a gesture and tap Elliptic Fourier Descriptor.</string>
+    <string name="recorded_none_shape">No %1$s templates recorded yet. Turn on Training, choose %1$s, then capture a gesture and tap Elliptic Fourier Descriptor.</string>
+    <string name="builtin_for_shape">Built-in classic %1$s templates: %2$d (recorded in 2015; used by the Classic method, no outlines)</string>
+    <string name="filter_all">All</string>
+    <string name="delete_all_shape">Delete all %1$s</string>
+    <string name="delete_shape_confirm">Delete all %1$d recorded %2$s templates? This cannot be undone.</string>
+    <string name="export_all">Export all</string>
+    <string name="template_item">%1$s #%2$d</string>
+    <string name="delete">Delete</string>
+    <string name="delete_all">Delete all</string>
+    <string name="delete_all_confirm">Delete all %1$d recorded templates? This cannot be undone.</string>
+    <string name="cancel">Cancel</string>
 
     <string name="msg_no_data">You must first generate motion data from wearable.</string>
     <string name="msg_no_movement">No movement above the noise level was captured. Try again.</string>
     <string name="msg_too_few_points">Not enough points to analyse (%1$d). Try a bigger movement.</string>
-    <string name="msg_saved">Descriptors appended to %1$s</string>
-    <string name="msg_save_failed">Could not save descriptors: %1$s</string>
+    <string name="msg_choose_shape">Choose the shape to record (under the Training switch).</string>
+    <string name="msg_already_saved">This capture is already saved. Send a new one from the watch.</string>
+    <string name="msg_template_added">Added %1$s template (%2$d recorded)</string>
+    <string name="msg_template_failed">Template operation failed: %1$s</string>
+    <string name="msg_no_templates">No speed-independent templates yet. Turn on Training and record some.</string>
+    <string name="msg_exported">Templates exported to %1$s</string>
 </resources>

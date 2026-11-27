@@ -33,11 +33,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -55,7 +57,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -86,7 +88,12 @@ class MainActivityMobile : ComponentActivity() {
 
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                GestureScreen(viewModel)
+                var showTemplates by rememberSaveable { mutableStateOf(false) }
+                if (showTemplates) {
+                    TemplatesScreen(viewModel, onBack = { showTemplates = false })
+                } else {
+                    GestureScreen(viewModel, onOpenTemplates = { showTemplates = true })
+                }
             }
         }
     }
@@ -98,7 +105,7 @@ class MainActivityMobile : ComponentActivity() {
     }
 }
 
-private val SHAPES = listOf(
+internal val SHAPES = listOf(
     Constants.SHAPE_TYPE.CIRCLE to R.string.action_circle,
     Constants.SHAPE_TYPE.SQUARE to R.string.action_square,
     Constants.SHAPE_TYPE.TRIANGLE to R.string.action_triangle,
@@ -108,7 +115,7 @@ private val SHAPES = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GestureScreen(viewModel: GestureViewModel) {
+fun GestureScreen(viewModel: GestureViewModel, onOpenTemplates: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -126,7 +133,9 @@ fun GestureScreen(viewModel: GestureViewModel) {
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
-                actions = { RecordAsMenu(onSelect = viewModel::recordAs) },
+                actions = {
+                    TextButton(onClick = onOpenTemplates) { Text(stringResource(R.string.templates)) }
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -144,13 +153,23 @@ fun GestureScreen(viewModel: GestureViewModel) {
                 }
             }
 
+            MethodSelector(state.method, viewModel::setMethod)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.training), modifier = Modifier.weight(1f))
+                Switch(checked = state.training, onCheckedChange = viewModel::setTraining)
+            }
+            if (state.training) {
+                // the shape to record only matters in Training mode, so it is chosen right here
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.record_as), style = MaterialTheme.typography.bodyMedium)
+                    ShapeChipRow(selected = state.recordAs, onSelect = { shape -> shape?.let(viewModel::recordAs) })
+                }
+            }
+            Text(text = templateStatus(state), style = MaterialTheme.typography.bodySmall)
+
             state.classification?.let {
                 Text(stringResource(R.string.classification, it.name), style = MaterialTheme.typography.titleLarge)
             }
-            Text(
-                text = state.recordAs?.let { stringResource(R.string.record_as_label, it.name) } ?: stringResource(R.string.record_as_none),
-                style = MaterialTheme.typography.bodySmall,
-            )
 
             if (state.points3D.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -159,8 +178,17 @@ fun GestureScreen(viewModel: GestureViewModel) {
             } else {
                 Text(stringResource(R.string.plot_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = stringResource(if (state.showing2D) R.string.plot_subtitle_2d else R.string.plot_subtitle_3d) +
-                        " · " + stringResource(R.string.received_samples, state.points3D.size),
+                    text = stringResource(
+                        when {
+                            !state.showing2D -> R.string.plot_subtitle_3d
+                            state.method == RecognitionMethod.CLASSIC -> R.string.plot_subtitle_2d_classic
+                            else -> R.string.plot_subtitle_2d_speed_independent
+                        }
+                    ) + " · " + stringResource(
+                        if (state.method == RecognitionMethod.CLASSIC) R.string.received_samples_classic
+                        else R.string.received_samples_speed_independent,
+                        state.points3D.size,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (state.showing2D) {
@@ -181,22 +209,36 @@ fun GestureScreen(viewModel: GestureViewModel) {
     }
 }
 
-/** Overflow menu choosing the label for saved descriptors (the old options menu). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RecordAsMenu(onSelect: (Constants.SHAPE_TYPE) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(painterResource(android.R.drawable.ic_menu_more), contentDescription = stringResource(R.string.record_as_menu))
+private fun MethodSelector(method: RecognitionMethod, onSelect: (RecognitionMethod) -> Unit) {
+    val options = listOf(
+        RecognitionMethod.CLASSIC to R.string.method_classic,
+        RecognitionMethod.SPEED_INDEPENDENT to R.string.method_speed_independent,
+    )
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (option, label) ->
+            SegmentedButton(
+                selected = method == option,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+            ) { Text(stringResource(label)) }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.record_as_menu)) }, onClick = {}, enabled = false)
-            SHAPES.forEach { (shape, label) ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
-                    onClick = { onSelect(shape); expanded = false },
-                )
-            }
-        }
+    }
+}
+
+@Composable
+private fun templateStatus(state: MobileUiState): String {
+    val shape = state.recordAs
+    return when {
+        state.training && shape != null -> stringResource(R.string.training_as, shape.name)
+        state.training -> stringResource(R.string.training_no_shape)
+        state.activeTemplates.isEmpty() -> stringResource(R.string.no_active_templates)
+        else -> pluralStringResource(
+            R.plurals.active_templates,
+            state.activeTemplates.size,
+            state.activeTemplates.size,
+            state.activeTemplates.groupingBy { it.shape }.eachCount().entries.joinToString(", ") { "${it.key.name} ${it.value}" },
+        )
     }
 }

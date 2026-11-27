@@ -61,12 +61,30 @@ Auto-detect mode (switch on the watch) removes the need to time the tap: the wat
 On the mobile device, click the "3D-2D toggle" button to switch the scatter plot between the raw 3D accelerometer readings and the 2D shape produced by PCA.
 Drag to rotate the 3D plot and pinch to zoom either plot.
 
-Click on the "Elliptic Fourier Descriptor" button to compute the EFD harmonics (just the lowest 8 harmonics) and to obtain a classification decision. It works from either view (it switches to the 2D view first if needed), and the classification appears below the buttons. By default, the EFD data will also be written out to a file in external storage on the mobile device (choose the shape label from the menu in the top bar; location: Android/data/com.dmt.gestureproject_1/files/GESTURES/ on the phone's shared storage; no storage permission is needed).
-This is a text file containing sets of EFD harmonics(4-tuples) that can be directly appended to the existing training set in the app.
+Click on the "Elliptic Fourier Descriptor" button to compute the EFD harmonics (just the lowest 8 harmonics) and to obtain a classification decision. It works from either view (it switches to the 2D view first if needed), and the classification appears below the buttons.
+
+Recognition methods:
+--------------------
+The phone app offers two methods (selector on the main screen):
+- **Classic** - the original pipeline: the watch app's noise filter, samples in time order, compared with the 47 templates recorded in 2015.
+- **Speed-independent** - uses every 100 Hz accelerometer sample (lightly smoothed) and resamples the path to 64 points equally spaced along it, before PCA and again around the 2D outline, so the descriptors describe the path's shape rather than how long was spent on each part of it. Drawing part of a gesture more slowly no longer changes the result. It is compared only with speed-independent templates, which you record yourself (below).
+
+Note that the app classifies the wrist's acceleration trace, not the path the hand draws. Resampling removes uneven timing along that trace, but drawing faster also makes the acceleration itself larger, which resampling cannot undo; so recognition is much less sensitive to drawing speed, but not entirely immune.
+
+Templates:
+----------
+Templates are plain-text data files, not code. The built-in ones live in `mobile/src/main/assets/templates/` (every `.txt` file there is loaded; each declares its method). The format is a `method:` line, then for each template a `SHAPE:` line followed by one `ax,ay,bx,by` line per harmonic, and optionally a `points:` line with the 2D outline.
+
+To record templates on the phone:
+1. Choose the shape in the menu (top right) and switch **Training** on (this selects the Speed-independent method).
+2. Capture the gesture on the watch, then tap "Elliptic Fourier Descriptor". The capture is classified against the existing templates and then added as a template of the chosen shape; it is used immediately.
+3. Record about 10 examples of each shape, in the capture mode you will use (button or auto-detect).
+
+The **Templates** screen lists the built-in counts and the recorded templates with their outlines; you can delete single templates or all of them. **Export** writes the recorded set to `Android/data/com.dmt.gestureproject_1/files/GESTURES/speed_independent_templates.txt` on the phone; copying that file into `mobile/src/main/assets/templates/` makes those templates built-in in the next build.
 
 Improvements:
 -------------
-In order to obtain more accurate classification results, you can run the app to generate more sets of descriptors for a particular motion gesture and simply append the corresponding nested lists of descriptors (4-tuple doubles values) to the corresponding data structure defined in com.dmt.gestureproject_1.Constants.java .
+In order to obtain more accurate classification results, record more templates for each gesture (see Templates above).
 
 I chose to compute only the first 8 EFD harmonics for each gesture. Perhaps increasing or decreasing the number of computed harmonics may lead to an improvement in the classification accuracy.
 
