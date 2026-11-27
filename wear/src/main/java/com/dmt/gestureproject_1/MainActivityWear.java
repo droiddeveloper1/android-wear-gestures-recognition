@@ -46,7 +46,7 @@ import com.google.android.gms.wearable.Wearable;
 
 public class MainActivityWear extends Activity implements SensorEventListener, GoogleApiClient.ConnectionCallbacks, GoogleApiClient.OnConnectionFailedListener {
 
-    private final static int SAMPLE_PERIOD = 750;  // 1-second sampling window
+    private final static int SAMPLE_PERIOD = 750;  // 750 ms capture window
     private static final int SAMPLE_INTERVAL = 25; // sampling interval in millis
     private final static int NUMBER_OF_DATA_POINTS = 30;    // = SAMPLE_PERIOD÷SAMPLE_INTERVAL
     private final static float SENSOR_NOISE_LEVEL = 0.32f;
@@ -141,7 +141,12 @@ public class MainActivityWear extends Activity implements SensorEventListener, G
                // sendMessage(x_previous + DELIMITER + y_previous + DELIMITER + z_previous);        // old way. transmit per clock tick
 
                 // instead of SENDING mesg per clock tick, simply accumulate the mesg data in a buffer
-                // and filter out near-zero delta values
+                // and filter out near-zero delta values.
+                // NOTE: the values sent are the RAW accelerometer readings (gravity included), not the deltas;
+                // the deltas only decide which ticks to keep. Dropping quiet ticks leaves gaps, so the kept
+                // samples are not evenly spaced in time, although the Fourier analysis on the phone assumes they are.
+                // This is left as-is because the templates in Constants.java were recorded this way; changing it
+                // means re-recording them.
                 if(Math.abs(delta_x)>SENSOR_NOISE_LEVEL || Math.abs(delta_y)>SENSOR_NOISE_LEVEL || Math.abs(delta_z)>SENSOR_NOISE_LEVEL)
                     dataBuffer.append(x_previous + DELIMITER + y_previous + DELIMITER + z_previous + LINE_DELIMITER);
                    // dataBuffer.append(delta_x + DELIMITER + delta_y + DELIMITER + delta_z + LINE_DELIMITER);

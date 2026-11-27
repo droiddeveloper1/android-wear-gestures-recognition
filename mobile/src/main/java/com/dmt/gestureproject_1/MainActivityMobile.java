@@ -65,6 +65,7 @@ public class MainActivityMobile extends Activity
     private boolean firstTime = true;
     int count =0;
     private String outputFileName = "unselectedShape.txt";
+    private String selectedShapeLabel = "UNSELECTED";     // label written into the output file; set from the menu
 
     @Override
         protected void onCreate(Bundle savedInstanceState) {
@@ -172,7 +173,7 @@ public class MainActivityMobile extends Activity
 
         // Toast.makeText(this,buff.toString(),Toast.LENGTH_SHORT).show();      // --uncomment this if you want to display the set of 8 Elliptic Fourier descriptors
 
-        writeToFile("\nVEE:\n"+buff.toString(), outputFileName);   // comment this out if you don't need to write the EFD data to external storage
+        writeToFile("\n"+selectedShapeLabel+":\n"+buff.toString(), outputFileName);   // comment this out if you don't need to write the EFD data to external storage
 
         return(harmonics);
 
@@ -276,7 +277,8 @@ public class MainActivityMobile extends Activity
         dataCollection = new XYZSeriesCollection();
         dataCollection.add(dataset);
 
-        scatterPlot = Chart3DFactory.createScatterChart("Accelerometer Scatter Plot", "original gravity-filtered deltas", dataCollection, "X_delta", "Y_delta", "Z_delta");
+        // the watch sends raw accelerometer readings (gravity included); PCA later removes the constant gravity offset by centring
+        scatterPlot = Chart3DFactory.createScatterChart("Accelerometer Scatter Plot", "raw accelerometer readings (incl. gravity)", dataCollection, "X_accel", "Y_accel", "Z_accel");
 
         csv.setChart(scatterPlot);
         // zoom-to-fit on layout changes is handled by the single listener registered in onCreate()
@@ -303,7 +305,7 @@ public class MainActivityMobile extends Activity
         dataCollection2D = new XYZSeriesCollection();
         dataCollection2D.add(dataset);
 
-        scatterPlot2D = Chart3DFactory.createScatterChart("Accelerometer Scatter Plot", "after PCA(SVD) 2D data compression", dataCollection2D, "X_delta", "Y_delta", "Z_delta");
+        scatterPlot2D = Chart3DFactory.createScatterChart("Accelerometer Scatter Plot", "after PCA(SVD) 2D data compression (mean removed)", dataCollection2D, "PC1", "PC2", "unused");
 
         csv.setChart(scatterPlot2D);
         // zoom-to-fit on layout changes is handled by the single listener registered in onCreate()
@@ -350,24 +352,31 @@ public class MainActivityMobile extends Activity
             case R.id.action_settings:
                 return true;
             case R.id.action_circle:
-                outputFileName = "CIRCLE_ShapeAnalysis_harmonics.txt";
+                selectShape(Constants.SHAPE_TYPE.CIRCLE);
                 return true;
             case R.id.action_square:
-                outputFileName = "SQUARE_ShapeAnalysis_harmonics.txt";
+                selectShape(Constants.SHAPE_TYPE.SQUARE);
                 return true;
             case R.id.action_triangle:
-                outputFileName = "TRIANGLE_ShapeAnalysis_harmonics.txt";
+                selectShape(Constants.SHAPE_TYPE.TRIANGLE);
                 return true;
             case R.id.action_vee:
-                outputFileName = "VEE_ShapeAnalysis_harmonics.txt";
+                selectShape(Constants.SHAPE_TYPE.VEE);
                 return true;
             case R.id.action_line:
-                outputFileName = "LINE_ShapeAnalysis_harmonics.txt";
+                selectShape(Constants.SHAPE_TYPE.LINE);
                 return true;
             default:
                 break;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    /** Sets both the output file and the label written into it for the shape chosen in the menu. */
+    private void selectShape(Constants.SHAPE_TYPE shape)
+    {
+        selectedShapeLabel = shape.name();
+        outputFileName = shape.name() + "_ShapeAnalysis_harmonics.txt";
     }
 
     /**

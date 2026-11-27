@@ -17,12 +17,9 @@
  */
  package com.dmt.gestureproject_1;
 
-import android.util.Log;
-
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -88,89 +85,170 @@ public class EllipticFourierDistanceMeasure
         return(classification);
     }
 
+    /** Index of the fundamental (first real) harmonic. Index 0 is the DC/centroid term, which PCA centring makes ~0. */
+    private static final int FUNDAMENTAL = 1;
+
+    /** Magnitudes below this are treated as zero (avoids dividing by rounding noise). */
+    private static final double EPSILON = 1e-9;
+
+    /** Number of starting points (evenly spaced around the fundamental) tried for the unclassified shape. Even, so PI is included. */
+    private static final int START_POINT_STEPS = 72;
+
     /**
-     * Computes a distance metric between descriptor vectors of unclassified shape and the vectors of the predefined reference shape.
-     * Distance measure is determined by examining two properties:
-     *      1. ANGLE between pair of vectors (a Zero angle corresponds to a distance multiplier of unity; 180 degree angle corresponds to some maximum distance multiplier(negative correlation)))
-     *      2. difference in SCALED MAGNITUDE between pair of vectors
+     * Computes a distance between the unclassified shape and each reference template of this shape type.
      *
-     * @return an object encapsulating the distance metrics for each of the (8) Fourier harmonics
+     * Both descriptor sets are first normalized (see {@link #normalize}) so the comparison is invariant to
+     * rotation, scale and starting point. The DC term (k=0) is dropped. Because PCA can return its axes with
+     * arbitrary signs, the unclassified shape is also tried mirrored, and it is tried at several starting points;
+     * the smallest distance is kept.
+     *
+     * Per harmonic, the distance is the L1 difference of the normalized 4-vectors, scaled by (1 + angle between
+     * them), so the multiplier is in [1 .. 1+PI].
+     *
+     * @return one distance per usable reference template (templates that cannot be normalized are skipped);
+     *         empty if the unclassified shape itself cannot be normalized
      */
     public List<Distance> computeDistanceMetric()
     {
         List<Distance> distances = new ArrayList<Distance>();
 
-        for(List<List<Double>> reference_setOf8descriptors : this.referenceDescriptors)
+        // normalized variants of the unclassified shape: {as-is, mirrored} x START_POINT_STEPS starting points.
+        // Searching the starting point (instead of trusting the major-axis rule alone) keeps the match stable for
+        // near-circular fundamentals (circles, squares), whose major axis - and so whose start point - is ill-defined.
+        List<double[][]> unknownVariants = new ArrayList<double[][]>();
+        for(boolean mirror : new boolean[]{false, true})
         {
-            Iterator<List<Double>> iterator_ref = reference_setOf8descriptors.iterator();
-            Iterator<List<Double>> iterator_unknown = unclassifiedShapeDescriptors.iterator();
-
-            double diffVector=0.0d;                         // accumulator for differences between an unclassified 8-descriptor EFD set and its counterpart reference EFD set
-
-            while(iterator_ref.hasNext() && iterator_unknown.hasNext())
+            double[][] coefficients = toCoefficientMatrix(unclassifiedShapeDescriptors, mirror);
+            for(int step = 0; step < START_POINT_STEPS; step++)
             {
-                // initialize numerator and denominator of value of cosine(angle)
-                double cosTheta_numerator = 0.0d;
-                double cosTheta_denominator_multiplicand = 0.0d, cosTheta_denominator_multiplier = 0.0d;
-
-                List<Double> R = iterator_ref.next();       // REFERENCE vector
-                List<Double> U = iterator_unknown.next();   // UNCLASSIFIED vector
-
-                Iterator<Double> iterator_R = R.iterator();
-                Iterator<Double> iterator_U = U.iterator();
-
-                double R_min = Double.MAX_VALUE,
-                       U_min = Double.MAX_VALUE;            // represents the minimum vector components of each vector
-
-                while(iterator_R.hasNext() && iterator_U.hasNext())
-                {
-                    double r = iterator_R.next(), u = iterator_U.next();
-                    cosTheta_numerator += r * u;
-                    cosTheta_denominator_multiplicand += u*u;
-                    cosTheta_denominator_multiplier += r*r;
-
-                    // identify and cache the minimum value AS LONG AS IT'S NOT ZERO-VALUED
-                    R_min = r < R_min && Math.abs(r)>0.0d ? r : R_min;
-                    U_min = u < U_min && Math.abs(u)>0.0d ? u : U_min;
-                }
-
-                // compute difference between vectors by:
-                // dividing through all vector components by their minimum vector component in order to produce a new NORMALIZED vector,
-                // compute absolute difference between the normalized vectors,
-                // then scale this difference by the angle in between the vectors (multiplier = [1 .. 1+PI] ).
-                //
-                double cosTheta_denominator = Math.sqrt(cosTheta_denominator_multiplicand) * Math.sqrt(cosTheta_denominator_multiplier);
-                double cosTheta=0.0d, theta=0.0d;
-                try {
-                    cosTheta = cosTheta_numerator / cosTheta_denominator;
-                    theta = Math.acos(cosTheta);
-
-                    iterator_R = R.iterator();
-                    iterator_U = U.iterator();
-
-                    double r_normalized,
-                           u_normalized,
-                           diffVectorComponent=0.0d;    // accumulator for differences between a single unclassified EFD and its counterpart reference EFD
-
-                    while(iterator_R.hasNext() && iterator_U.hasNext())
-                    {
-                        r_normalized = iterator_R.next()/R_min;
-                        u_normalized = iterator_U.next()/U_min;
-                        diffVectorComponent += Math.abs(u_normalized - r_normalized) * (1+theta);
-                    }
-                    diffVector += diffVectorComponent;
-
-                }catch(ArithmeticException arex)
-                {
-                    // @ToDo -- add handler here
-                    Log.w("*** EFD", "***********\n********* ComputeDistanceMetric : "+arex.getMessage());
-                }
+                double[][] variant = normalize(coefficients, step * 2.0 * Math.PI / START_POINT_STEPS);
+                if(variant != null)
+                    unknownVariants.add(variant);
             }
+        }
+        if(unknownVariants.isEmpty())
+            return(distances);      // degenerate capture (no usable fundamental harmonic)
 
-            distances.add(new Distance(this.referenceShapeType, diffVector));
+        for(List<List<Double>> referenceSet : this.referenceDescriptors)
+        {
+            double[][] reference = normalize(toCoefficientMatrix(referenceSet, false), 0.0d);
+            if(reference == null)
+                continue;
+
+            double best = Double.POSITIVE_INFINITY;
+            for(double[][] unknown : unknownVariants)
+                best = Math.min(best, harmonicDistance(unknown, reference));
+
+            if(!Double.isNaN(best) && !Double.isInfinite(best))
+                distances.add(new Distance(this.referenceShapeType, best));
         }
 
         return(distances);
+    }
+
+    /**
+     * Converts the stored 4-tuples, which are ordered (ax, ay, bx, by), into rows of {a, b, c, d} where
+     * x(t) = a*cos + b*sin and y(t) = c*cos + d*sin.
+     *
+     * @param mirror if true, reflects the shape (y -> -y)
+     */
+    private static double[][] toCoefficientMatrix(List<List<Double>> harmonics, boolean mirror)
+    {
+        double[][] m = new double[harmonics.size()][4];
+        double sign = mirror ? -1.0 : 1.0;
+        for(int k = 0; k < harmonics.size(); k++)
+        {
+            List<Double> h = harmonics.get(k);
+            m[k][0] = h.get(0);         // a = ax
+            m[k][1] = h.get(2);         // b = bx
+            m[k][2] = sign * h.get(1);  // c = ay
+            m[k][3] = sign * h.get(3);  // d = by
+        }
+        return(m);
+    }
+
+    /**
+     * Kuhl-Giardina normalization of Fourier coefficients, computed from the coefficients alone:
+     *  1. phase-shift every harmonic so the starting point lies on the major axis of the fundamental ellipse;
+     *  2. rotate so that major axis lies along x;
+     *  3. divide by the semi-major axis length (scale invariance).
+     * The DC term (k=0) is dropped.
+     *
+     * @param h            rows of {a, b, c, d}, index 0 = DC term
+     * @param phaseOffset  extra start-point shift (radians of the fundamental) added to the major-axis start point;
+     *                     0 gives the standard normalization, PI the other end of the major axis
+     * @return normalized rows for harmonics 1..n-1, or null if the fundamental is degenerate
+     */
+    private static double[][] normalize(double[][] h, double phaseOffset)
+    {
+        if(h.length <= FUNDAMENTAL)
+            return(null);
+
+        double a1 = h[FUNDAMENTAL][0], b1 = h[FUNDAMENTAL][1], c1 = h[FUNDAMENTAL][2], d1 = h[FUNDAMENTAL][3];
+
+        double theta = 0.5 * Math.atan2(2.0 * (a1*b1 + c1*d1), a1*a1 - b1*b1 + c1*c1 - d1*d1) + phaseOffset;
+
+        // fundamental after the phase shift -> orientation and size of its major axis
+        double a1s = a1*Math.cos(theta) + b1*Math.sin(theta);
+        double c1s = c1*Math.cos(theta) + d1*Math.sin(theta);
+        double scale = Math.hypot(a1s, c1s);
+        if(scale < EPSILON || Double.isNaN(scale))
+            return(null);
+
+        double psi = Math.atan2(c1s, a1s);
+        double cosPsi = Math.cos(psi), sinPsi = Math.sin(psi);
+
+        double[][] out = new double[h.length - FUNDAMENTAL][4];
+        for(int k = FUNDAMENTAL; k < h.length; k++)
+        {
+            double cosK = Math.cos(k*theta), sinK = Math.sin(k*theta);
+            double a = h[k][0], b = h[k][1], c = h[k][2], d = h[k][3];
+
+            // phase (starting point) shift
+            double as =  a*cosK + b*sinK;
+            double bs = -a*sinK + b*cosK;
+            double cs =  c*cosK + d*sinK;
+            double ds = -c*sinK + d*cosK;
+
+            // spatial rotation by -psi, then scale
+            double[] row = out[k - FUNDAMENTAL];
+            row[0] = ( cosPsi*as + sinPsi*cs) / scale;
+            row[1] = ( cosPsi*bs + sinPsi*ds) / scale;
+            row[2] = (-sinPsi*as + cosPsi*cs) / scale;
+            row[3] = (-sinPsi*bs + cosPsi*ds) / scale;
+        }
+        return(out);
+    }
+
+    /**
+     * Sum over harmonics of |u - r|_1 * (1 + angle(u, r)). cos(angle) is clamped to [-1, 1] so rounding can't
+     * produce NaN, and the angle term is skipped (multiplier 1) when either vector is ~zero and has no direction.
+     */
+    private static double harmonicDistance(double[][] u, double[][] r)
+    {
+        double total = 0.0d;
+        int n = Math.min(u.length, r.length);
+        for(int k = 0; k < n; k++)
+        {
+            double dot = 0.0d, uu = 0.0d, rr = 0.0d, l1 = 0.0d;
+            for(int i = 0; i < 4; i++)
+            {
+                dot += u[k][i] * r[k][i];
+                uu  += u[k][i] * u[k][i];
+                rr  += r[k][i] * r[k][i];
+                l1  += Math.abs(u[k][i] - r[k][i]);
+            }
+
+            double denominator = Math.sqrt(uu) * Math.sqrt(rr);
+            double theta = 0.0d;
+            if(denominator > EPSILON)
+            {
+                double cosTheta = Math.max(-1.0d, Math.min(1.0d, dot / denominator));
+                theta = Math.acos(cosTheta);
+            }
+            total += l1 * (1.0d + theta);
+        }
+        return(total);
     }
 
     /**
@@ -197,16 +275,8 @@ public class EllipticFourierDistanceMeasure
 
         public int compareTo(Distance compareDistance)
         {
-            double metric = compareDistance.getDistance();
-
-            // sort in ascending order
-            if(metric > this.distance.getValue())
-                return(-1);
-            else
-            if(metric == this.distance.getValue())
-                return(0);
-            else
-                return(1);
+            // sort in ascending order; Double.compare gives a consistent total order (NaN sorts last)
+            return(Double.compare(this.distance.getValue(), compareDistance.getDistance()));
         }
 
     }

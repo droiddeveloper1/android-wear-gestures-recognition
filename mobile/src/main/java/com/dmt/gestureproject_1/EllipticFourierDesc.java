@@ -31,6 +31,17 @@ public class EllipticFourierDesc {
      * the links at see http://rsb.info.nih.gov/ij/plugins/index.html#more.  They
      * are also found on the ImageJ docuwiki.  http://imagejdocu.tudor.lu/doku.php
      *
+     * NOTES ON THIS APP'S USE OF THE CLASS:
+     *  - computeEllipticFD() is a plain DFT of the samples by index (time), not the arc-length
+     *    Kuhl-Giardina form. The raw efd_ax/ay/bx/by coefficients are NOT rotation, scale or
+     *    starting-point invariant. The classifier makes them invariant afterwards
+     *    (see EllipticFourierDistanceMeasure.normalize).
+     *  - The magnitude-only efd[] array is not used by the classifier.
+     *  - The descriptors assume a closed contour. Open strokes (line, vee) are implicitly closed by
+     *    a jump from the last point back to the first. The stored templates were made the same way,
+     *    so matching stays consistent, but fitting open strokes this way is not ideal.
+     *  - The samples are assumed to be evenly spaced, which the watch's noise filter does not
+     *    guarantee (see MainActivityWear).
      */
 
     private double[] x; //the x and y coordinates

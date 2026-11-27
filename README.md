@@ -43,7 +43,7 @@ The app was tested using the following combination of hardware:
 Usage:
 Android Wear bluetooth debugging instructions can be found here:- https://developer.android.com/training/wearables/apps/bt-debugging.html
 
-After pairing the Android wearable with the mobile device, install both components of the app. On the wearable UI, click the "Send2Phone" button to start capturing accelerometer data. Default capture window is 1500ms. The wearable UI will turn from black to red while motion data is being captured, then back to black again after data capture has completed.
+After pairing the Android wearable with the mobile device, install both components of the app. On the wearable UI, click the "Send2Phone" button to start capturing accelerometer data. Default capture window is 750ms (SAMPLE_PERIOD in MainActivityWear.java). The wearable UI will turn from black to red while motion data is being captured, then back to black again after data capture has completed.
 
 To obtain optimum classification results, start moving the wearable through the gesture as you tap on "Send2Phone". Do not tap on the button then wait to start the gesture as accelerometer zero-point "noise" will be captured as part of the valid data set; this will pollute the generated data and lead to misclassifications.
 
